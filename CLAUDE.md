@@ -194,8 +194,9 @@ The hub's public site: Astro 7 (static output), plain CSS, no framework. Deploye
 - **Commands** (inside `website/`): `npm run dev` (http://localhost:4321, or the next free port), `npm run build`,
   `npm run preview`. The scripts set `ASTRO_TELEMETRY_DISABLED=1` through `cross-env` so Astro writes nothing to C:.
 - **Settings**: `website/.env` (gitignored; copy `website/.env.example`). Only `PUBLIC_` values, as they reach the browser:
-  `PUBLIC_WORKSPACE_URL` (no trailing slash; join links go to `<it>/apply`, "Member sign in" goes to it; when unset,
-  join links fall back to the contact form and "Member sign in" is left out), `PUBLIC_SUPABASE_URL` and
+  `PUBLIC_WORKSPACE_URL` (no trailing slash; join links go to `<it>/apply`, "Member sign in" to `<it>/login`; when
+  unset, the live workspace https://ags-shaper-workspace.vercel.app from `src/config.ts` is used. The local `.env` may
+  point at the workspace dev server, so build with the live URL set when checking links), `PUBLIC_SUPABASE_URL` and
   `PUBLIC_SUPABASE_ANON_KEY` (same project as the workspace's `VITE_` values). Never put the service role key here.
 - **Designs**: `website/design-v2/` is the approved redesign. Read its `README.md`, then `home`, `people` and
   `resources.dc.html`, which the matching pages follow exactly. The other pages use the content of the older designs in
@@ -208,8 +209,9 @@ The hub's public site: Astro 7 (static output), plain CSS, no framework. Deploye
   uppercase `.eyebrow`; segmented filters `.seg`; 1200px max width, 32px side padding (`.wrap`); 12-column `.grid12`
   with `.span-N`, one column under 1000px.
 - **Layout**: `src/layouts/Base.astro` (fonts, header, footer); `src/components/Header.astro` (top bar with
-  "Member sign in", logo, nav: Home, About, Our Work = Projects and Resources, Community = People and Events, and the
-  magenta Get involved button; pages pass `current`), `Footer.astro` (Explore, Connect, Stay in the loop),
+  "Member sign in", logo, nav: Home, About, Our Work = Projects and Resources, Community = People and Events, then the
+  outlined "Member sign in" button with a person icon and the magenta Get involved button; pages pass `current`. Below
+  1080px the nav folds into the Menu button, with "Member sign in" at the top), `Footer.astro` (Explore, Connect, Stay in the loop),
   `PageHead.astro` (grey band with breadcrumb, title and intro), `ProjectCard.astro`, `PhotoSlot.astro` (grey box
   where a real photo will go), `Crumbs.astro`. `src/config.ts` has the hub email, social links, `APPLY_URL`,
   `SIGN_IN_URL`, `contactUrl(topic)` and `mailto()`.

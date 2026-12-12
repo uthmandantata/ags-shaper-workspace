@@ -15,7 +15,7 @@ const connect = [
   { label: 'Contact us', href: contactUrl() },
   { label: 'Global Shapers Community', href: 'https://www.globalshapers.org' },
   { label: 'World Economic Forum', href: 'https://www.weforum.org' },
-  ...(SIGN_IN_URL ? [{ label: 'Member sign in', href: SIGN_IN_URL }] : []),
+  { label: 'Member sign in', href: SIGN_IN_URL },
 ];
 const year = new Date().getFullYear();
 ---

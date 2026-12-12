@@ -24,7 +24,7 @@ const here = (id: Section) => (id === current ? 'page' : undefined);
 <div class="topbar">
   <div class="wrap">
     <span class="hub-line">The Abuja Hub of the Global Shapers Community, an initiative of the World Economic Forum</span>
-    {SIGN_IN_URL && <a href={SIGN_IN_URL}>Member sign in</a>}
+    <a href={SIGN_IN_URL}>Member sign in</a>
   </div>
 </div>
 <header class="site-header">
@@ -42,7 +42,13 @@ const here = (id: Section) => (id === current ? 'page' : undefined);
     </button>
     <nav id="site-nav" class="nav" aria-label="Main">
       {links.map((l) => <a href={l.href} aria-current={here(l.id)}>{l.label}</a>)}
-      <a href="/get-involved" class="btn btn-sm btn-magenta" aria-current={here('get-involved')}>Get involved</a>
+      <div class="nav-actions">
+        <a href={SIGN_IN_URL} class="btn btn-sm btn-outline nav-signin">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+          Member sign in
+        </a>
+        <a href="/get-involved" class="btn btn-sm btn-magenta" aria-current={here('get-involved')}>Get involved</a>
+      </div>
     </nav>
   </div>
 </header>
@@ -62,6 +68,6 @@ const here = (id: Section) => (id === current ? 'page' : undefined);
         toggle.focus();
       }
     });
-    matchMedia('(min-width: 861px)').addEventListener('change', (e) => e.matches && set(false));
+    matchMedia('(min-width: 1081px)').addEventListener('change', (e) => e.matches && set(false));
   }
 </script>
