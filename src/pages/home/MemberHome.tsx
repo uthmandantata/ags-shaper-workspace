@@ -8,6 +8,7 @@ import { projectPill, type ProjectHealth, type ProjectStage } from '../../lib/pr
 import { supabase } from '../../lib/supabase'
 import { must, useAsync } from '../../lib/useAsync'
 import ApprovalInbox from './ApprovalInbox'
+import Notices from './Notices'
 
 // Home for Shapers (and alumni): design/MemberHome.dc.html
 
@@ -128,6 +129,7 @@ export default function MemberHome() {
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {actionError ? <ErrorNote>{actionError}</ErrorNote> : null}
       {!data && loading ? <Spinner /> : null}
+      <Notices />
       <ApprovalInbox />
 
       {data ? (

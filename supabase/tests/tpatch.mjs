@@ -6,7 +6,7 @@ import fs from 'fs'
 let pass = 0, fail = 0
 const ok = (label, cond, detail = '') => { if (cond) { pass++; console.log('  pass  ' + label) } else { fail++; console.log('**FAIL  ' + label + (detail ? ': ' + detail : '')) } }
 
-console.log('-- patch files are up to date with 001-005 and 007-016')
+console.log('-- patch files are up to date with 001-005 and 007-018')
 const built = await buildPatches()
 ok('check_functions.sql is current (else run: node supabase/tests/build_patches.mjs)', fs.existsSync(CHECK) && fs.readFileSync(CHECK, 'utf8') === built.check)
 ok('fix_relation_the.sql is current (else run: node supabase/tests/build_patches.mjs)', fs.existsSync(FIX) && fs.readFileSync(FIX, 'utf8') === built.fix)
@@ -26,7 +26,7 @@ ok('check_triggers.sql is current (else run: node supabase/tests/build_patches.m
 ok(`covers the ${built.tables.length} tables 006 and its triggers write to, including event_check_in_codes`, built.tables.includes('event_check_in_codes') && built.tables.includes('access_log') && built.tables.includes('profiles'))
 rows = await last(TRIGGERS)
 ok(`clean database: all ${built.expTrig.length} triggers match the files, nothing else`, rows.length === built.expTrig.length && rows.every(r => r.status === 'matches the files'), show(rows.filter(r => r.status !== 'matches the files')))
-// Like a Database Webhook: a trigger 001-005 and 007-016 don't create, calling a function in another schema with text arguments
+// Like a Database Webhook: a trigger 001-005 and 007-018 don't create, calling a function in another schema with text arguments
 await db.exec(`create schema hooks;
   create function hooks.http_request() returns trigger language plpgsql as $$ begin return new; end $$;
   create trigger events_webhook after insert on public.events for each row execute function hooks.http_request('https://example.invalid/hook', 'POST', 'the events table');
@@ -70,7 +70,7 @@ ok('fix: replaces the changed function and shows the line that was wrong',
 ok('fix: recreates the missing function', rows.some(r => r.function === 'public.recruitment_counts(uuid)' && /created/.test(r.action)), show(rows))
 ok('fix: touches nothing else', rows.length === 2, show(rows))
 const priv = async (role, fn) => (await db.query(`select has_function_privilege($1, $2::regprocedure, 'execute') as p`, [role, fn])).rows[0].p
-ok('recreated function: same rights as 001-005 and 007-016 (authenticated yes, anon no)', await priv('authenticated', 'public.recruitment_counts(uuid)') && !(await priv('anon', 'public.recruitment_counts(uuid)')))
+ok('recreated function: same rights as 001-005 and 007-018 (authenticated yes, anon no)', await priv('authenticated', 'public.recruitment_counts(uuid)') && !(await priv('anon', 'public.recruitment_counts(uuid)')))
 ok('replaced function: rights kept (anon still no)', !(await priv('anon', victim)))
 
 rows = await last(CHECK)

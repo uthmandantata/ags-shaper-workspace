@@ -8,7 +8,7 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `001_core.sql` | People (profiles), their contact details, the 19 committees, committee memberships for each hub year, and each person's workspace role (super admin, admin, Shaper, alumni). When someone signs up and confirms their email, they're linked to the profile with the same email. If there's no match, they get a profile with **no access** until a super admin gives them a role. Logins that already exist when 001 runs (for example after `reset_all.sql`) are linked the same way. | Tested locally |
 | `002_access.sql` | The permissions table from `design/Access.dc.html` and the rules for who can see and change what. Covers the trash (deleting moves items there; only super admins delete for good) and the rule that a new super admin needs approval from both the Curator and the Technology lead. | Tested locally |
 | `003_modules.sql` | Projects, tasks, impact and volunteer hours, events (RSVPs, check-in codes, attendance), meetings (agenda, decisions register, action items), knowledge base, website resources, partners, leadership handover and hub accounts, recruitment (blind review), onboarding, money requests and the access log. | Tested locally |
-| `004_elections.sql` | Elections with a secret ballot. Tables and rules only; no screens until after launch. | Tested locally |
+| `004_elections.sql` | Elections with a secret ballot: the tables, rules and voting functions. The setup, nominations and campaign screens use them through 017, and the ballot, turnout and results screens through 018. | Tested locally |
 | `005_storage.sql` | File storage buckets (photos, knowledge, resources, evidence, applications, elections) and who can read or upload in each. | Tested locally |
 | `006_seed_demo.sql` | Demo data: all 35 members and their 50 committee roles from `design/members.md`, with made-up `@demo.invalid` emails, plus the projects, meetings, events, partners, resources and handover notes shown in the designs. **Optional, for development only.** Remove it with `remove_demo_data.sql` before the real member list goes in. | Tested locally |
 | `007_meeting_rights.sql` | Only the Secretariat, admins, super admins and committee leads create meetings (see "Decisions from the hub"). Adds an "update" permission level (edit existing items, no add or delete). Doesn't need 006, and is safe to run more than once. | Tested locally |
@@ -21,10 +21,12 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `014_apply.sql` | The public application form at `/apply`: `application_window()` (the open intake, or the next one), and a new `submit_application()` that needs consent to the privacy notice (stored as `consented_at`), an answer to every question and a CV uploaded to the intake's folder, with a hidden spam-guard field. `purge_unsuccessful_applications()` lets Recruitment and the Curator delete declined and not-eligible applications for good once applications close (see "Public website"). Needs 012. Safe to run more than once. | Tested locally |
 | `015_roles_access.sql` | The Roles & access page: the permissions table's legend, column and row names as data (`access_levels`, `access_areas`, `access_roles`, super admins only), `assign_roles()` (a person's workspace role and this hub year's committee roles in one go; picking super admin files a request instead), `access_log_search()`, and tighter super admin requests: nobody approves their own, one waiting request per person, the person must still be a current Shaper or admin at approval, the Chair or observer of a running election can't be proposed, the Curator and the Technology lead see and can reject requests even when they aren't super admins, who rejected is stored, and every approval goes in the access log. The hub always keeps at least one super admin (see "Other choices"). Needs 001-004. Doesn't need 006. Safe to run more than once. | Tested locally |
 | `016_approval_inbox.sql` | `super_admin_approvals_for_me()`: the super admin requests the signed-in Curator or Technology lead can approve right now, for the "Waiting for your approval" card on Home (shown when they aren't super admins). The approval rule itself doesn't change (see "Decisions from the hub"). Needs 015. Safe to run more than once. | Tested locally |
+| `017_elections.sql` | The first half of the Elections screens (setup, nominations, campaign pages). A campaign end date and the rules box on each election (the Chair edits the rules until nominations open), the dates in order. A draft election is seen only by its Chair and observer. A current Shaper nominates themself, for one position per election, between the nominations dates; the Chair accepts or rejects each nomination with `decide_nomination()` (a rejection needs a reason, which the Shaper sees). `election_sync()` freezes the eligibility list and moves to the campaign step once nominations close (the Elections page calls it; see "Things to set up"). A page is submitted only once the nomination is accepted and the page is complete; the video is an https link of up to 60 seconds. `publish_campaign_pages()` needs every nomination decided and every accepted page approved. `ask_election_question()` puts a question to every published candidate for that position. `election_eligibility()` for the Chair and observer. Super admins still get nothing beyond the Shaper view. Needs 004. Doesn't need 006. Safe to run more than once. | Tested locally |
+| `018_elections_voting.sql` | The second half of the Elections screens (ballot, turnout, results). 004's voting functions do the work unchanged (`cast_vote()`, turnout, the Chair's non-voter list, sealed results, receipt checks, closing early, certifying). Adds in-app `notices` (each person reads only their own, through `my_notices()`; `dismiss_notice()`), `send_voting_reminder()` (the Chair, during voting: a notice to every eligible Shaper who hasn't voted, which goes away once they vote or voting closes), `election_outcomes()` (per position once voting closes: elected, tied, unopposed or no candidates) and `start_runoff()` (the Chair, after voting closes, for a tied position: a new election with the tied candidates' published pages, the same frozen eligibility list, observer and rules, ready for the voting window the Chair picks). `runoff_of` and the new `runoff_position_id` change only through `start_runoff()`. Super admins still get nothing beyond the Shaper view. Needs 004 and 017. Doesn't need 006. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (881 checks). Since 13 December 2026, 001-014 have all been run on
-the real Supabase project; 015 and 016 haven't been yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (1,075 checks). 001-017 have been run on
+the real Supabase project; 018 hasn't been yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
 `npm run test:db` also lints every function body (any table name without `public.` fails, which catches a stray
@@ -33,7 +35,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-007 to 016 create (so run it only after 016), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007 to 018 create (so run it only after 018), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -183,14 +185,41 @@ Each of these is a small change if the hub wants it the other way.
 - **Elections**: there is an extra `draft` status before nominations so the Chair can set things up. "Close voting
   early" only works once every eligible Shaper has voted, so the Chair can't cut voting short. A receipt code shows
   only *that* a ballot was counted, not what was on it, so nobody can use it to prove how they voted.
+- **Elections, first half** (`017_elections.sql`): Shapers nominate themselves only (nobody nominates someone else, not
+  even the Chair), for one position per election. The Chair can change a nomination decision until pages are
+  published, and a rejected Shaper can still stand for another position while nominations are open. A candidate who
+  edits a submitted or approved page sends it back to draft, so the Chair approves what goes live. The video is a link
+  (YouTube, Drive and so on) with its length, not an upload. A question goes to every published candidate for that
+  position ("Shown to all candidates for this role"), except the person asking, and the Chair can hide one. Positions
+  can change until nominations close, the observer and the rules until nominations open.
+- **Elections, second half** (`018_elections_voting.sql`):
+  - **Unopposed positions aren't on the ballot.** The review panel shows them as "Unopposed", as the design does, and
+    the results show the candidate as elected unopposed. A position nobody stood for shows "Nobody stood".
+  - **Elected** means the most votes; **Tied** means two or more candidates share the most votes (a 0-0 tie when
+    everyone left a position blank counts too). The result bars are measured against everyone eligible, which matches
+    the design's numbers (17 of 35 is 48%).
+  - **Reminders** are an in-app notice on the Home page (no email yet). A new reminder replaces the last one. The
+    notice goes away once that Shaper votes or voting closes, and the election log keeps only how many were sent.
+  - **Close voting early** still needs every eligible Shaper to have voted (see above). Until then the button is
+    shown but switched off, with the reason.
+  - **Run-offs**: the Chair starts one from the results once voting has closed (before or after certifying). It is a
+    new election for that one position, with the tied candidates' published pages, the original's frozen eligibility
+    list (no new freeze), the same Chair, observer and rules, and the voting window the Chair picks (tomorrow 9 AM to
+    6 PM by default). Questions to candidates don't carry over. One run-off per tied position. The "within 3 days"
+    rule is shown as a placeholder until the Elections Chair confirms it, and isn't enforced.
+  - **The receipt code** is shown once, on the ballot page right after voting, with a warning if you try to leave
+    the page while it's on screen. "Download results PDF" opens the print dialog (choose "Save as PDF").
 - **Handover roles**: "Impact Officer" is matched to the Impact Office member with that title (Saraya Yaduma in
   `members.md`), and "Lead, Impact Office" to the committee's lead.
 
 ## Secret ballot: what protects it
 
 - "Who voted" and "the ballots" share no column, key or timestamp, and nobody can read either table directly. Turnout,
-  the non-voter list (Elections Chair only, during voting), results (only after close) and receipt checks all go
-  through database functions.
+  the non-voter list (Elections Chair only, during voting), results and outcomes (only after close) and receipt checks
+  all go through database functions.
+- A reminder notice says only that its Shaper hadn't voted when it was sent, and only that Shaper can read it. It is
+  hidden once they vote and deleted the next time their Home page loads, and every reminder left for that election is
+  deleted the first time anyone opens the results after voting closes.
 - During voting, someone with full database access could still match a ballot to its voter by internal transaction
   ids. When voting closes, every ballot is copied in random order under a new random id, which removes that link (the
   tests check this). Until then, nobody should touch the database directly, which is the rule above.
@@ -233,6 +262,11 @@ without it the privacy notice says "contact the hub's Recruitment committee".
   the dashboard now and then if it matters (files in `applications` with no matching application).
 
 ## Things to set up in the Supabase dashboard
+
+- **Close nominations on time** (optional): the Elections page calls `election_sync()` whenever someone opens it, which
+  freezes the eligibility list once the nominations close date has passed. To freeze it at the exact minute even if
+  nobody visits, turn on `pg_cron` and run
+  `select cron.schedule('election-sync', '*/5 * * * *', $$select public.election_sync(id) from public.elections where status = 'nominations'$$);`
 
 - **Empty the trash every night** (optional): turn on the `pg_cron` extension, then run
   `select cron.schedule('empty-trash', '0 3 * * *', $$select public.empty_trash()$$);`

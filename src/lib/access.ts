@@ -72,6 +72,12 @@ export const canAddMembers = (me: Me) =>
 /** Members area: update anyone (same roles as adding) */
 export const canUpdateAnyMember = canAddMembers
 
+/**
+ * Can set up an election, as its Chair: guard_election() in 004 / 017 (lead, co-lead or chair of the Elections
+ * committee this hub year). The Chair can never be a super admin.
+ */
+export const canSetUpElection = (me: Me) => inCommittee(me, 'elections', ['lead', 'co-lead', 'chair']) && !isSuperAdmin(me)
+
 /** "Export all data" is a super admin right */
 export const canExport = isSuperAdmin
 
@@ -108,6 +114,10 @@ export function canSeeNav(me: Me, id: string): boolean {
         ) ||
         (isCurrentShaper(me) && me.ownsPartner)
       )
+    // Everyone. What each person sees comes from the election rules in 004 and 017: Shapers (super admins included)
+    // see the timeline, positions and published campaign pages; the Chair and observer see the whole setup.
+    case 'elections':
+      return true
     // "Super admins only" (design/Access.dc.html)
     case 'access':
       return isSuperAdmin(me)

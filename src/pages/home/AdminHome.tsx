@@ -9,6 +9,7 @@ import { LIVE_STAGES, projectPill, type ProjectHealth, type ProjectStage } from 
 import { supabase } from '../../lib/supabase'
 import { must, useAsync } from '../../lib/useAsync'
 import ApprovalInbox from './ApprovalInbox'
+import Notices from './Notices'
 
 // Home for admins and super admins: design/Main.dc.html
 
@@ -206,6 +207,7 @@ export default function AdminHome() {
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {nudgeError ? <ErrorNote>{nudgeError}</ErrorNote> : null}
       {!data && loading ? <Spinner /> : null}
+      <Notices />
       <ApprovalInbox />
 
       {data ? (

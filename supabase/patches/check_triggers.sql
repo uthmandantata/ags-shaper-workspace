@@ -1,11 +1,11 @@
 -- =====================================================================
 -- check_triggers.sql: every trigger that fires when 006 runs, compared
--- with what 001-005 and 007-016 create. Read-only: it changes nothing.
+-- with what 001-005 and 007-018 create. Read-only: it changes nothing.
 --
 -- Covers the 27 tables 006 (or a trigger it sets off) writes to,
 -- event triggers (they fire when a part creates pg_temp.demo), and rewrite
 -- rules on those tables. Problems are listed first:
---   not in the files   a trigger 001-005 and 007-016 don't create (for example a
+--   not in the files   a trigger 001-005 and 007-018 don't create (for example a
 --                      Database Webhook): look at its function and arguments
 --   differs            same name, but a different function, arguments,
 --                      events, columns, condition or on/off state

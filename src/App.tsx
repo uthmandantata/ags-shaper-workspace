@@ -26,6 +26,10 @@ import Apply from './pages/apply/Apply'
 import Access from './pages/access/Access'
 import ShaperPreview from './pages/access/ShaperPreview'
 import MemberHome from './pages/home/MemberHome'
+import Elections from './pages/elections/Elections'
+import CandidatePage from './pages/elections/CandidatePage'
+import Ballot from './pages/elections/Ballot'
+import Results from './pages/elections/Results'
 
 /** Pages someone's roles don't cover show a short notice instead (the database refuses the data anyway) */
 function RequireNav({ id, children }: { id: string; children: ReactNode }) {
@@ -51,6 +55,7 @@ const built: Record<string, ReactNode> = {
   website: <Website />,
   partners: <Partners />,
   recruitment: <Recruitment />,
+  elections: <Elections />,
   access: <Access />,
 }
 
@@ -83,6 +88,30 @@ const router = createBrowserRouter([
             element: (
               <RequireNav id="events">
                 <CheckIn />
+              </RequireNav>
+            ),
+          },
+          {
+            path: 'elections/candidate/:id',
+            element: (
+              <RequireNav id="elections">
+                <CandidatePage />
+              </RequireNav>
+            ),
+          },
+          {
+            path: 'elections/ballot/:id',
+            element: (
+              <RequireNav id="elections">
+                <Ballot />
+              </RequireNav>
+            ),
+          },
+          {
+            path: 'elections/results/:id',
+            element: (
+              <RequireNav id="elections">
+                <Results />
               </RequireNav>
             ),
           },

@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-014 are live, 015-016 are not yet; the app uses
+- Supabase for the database, login and file storage (migrations 001-017 are live, 018 is not yet; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -45,12 +45,13 @@ website resources, partners, and roles & access.
 Access adds up: a person gets the combined rights of every role they hold, for the current hub year only.
 Leadership rights end automatically at handover. Deleted items go to the trash for 30 days.
 
-## Elections module (build after launch)
+## Elections module (built)
 Designs: `design/Elections.dc.html` (timeline, positions, live turnout, who sees what, rules),
 `design/Candidate.dc.html` (campaign page), `design/Ballot.dc.html` (ballot and review), and
 `design/Results.dc.html` (turnout during voting, results after close).
-**Do not build any election screens or menu items yet.** When we design the database, include the election tables
-below so the module can be added later without a schema rework.
+All four screens are built (see `src/pages/elections/` below). The election tables below are all in 004; 017 adds the
+nomination and campaign columns, 018 the in-app notices, outcomes and run-offs. The run-off rule ("within 3 days") is
+a placeholder until the Elections Chair confirms it: shown, not enforced.
 
 Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM) → Results, which open the moment voting closes.
 
@@ -153,6 +154,24 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
   plain words, from `describeAccess()` in `shared.ts`), and `ShaperPreview` at `/access/view-as-shaper` ("View as a
   Shaper": `ViewAs` in `AuthProvider` swaps `me` for a plain Shaper and shows `MemberHome`; the database still answers
   as the real person, and the sidebar opens only Home).
+- `src/pages/elections/`: `Elections` (design/Elections.dc.html: the four-step timeline, positions and candidates with
+  "Unopposed", the step card, "Your nomination", the Chair's and observer's nominations list with Accept / Reject,
+  who sees what, eligibility and rules; `?election=<id>` picks one), `SetupForm` (new election; setup: observer,
+  timeline, positions, rules), `CandidatePage` at `/elections/candidate/:id` (design/Candidate.dc.html: the page,
+  the Chair's Approve / Ask for changes, questions and answers), `CampaignForm` (the one template every candidate
+  fills in), `ElectionDialogs` and `shared.ts`. Everyone gets the menu item; RLS in 004 and 017 decides what each
+  person sees, so super admins get the Shaper view. `canSetUpElection()` in `src/lib/access.ts` mirrors
+  `guard_election()`. Campaign photos use `usePhotoUrls(paths, 'elections')`.
+  `Ballot` at `/elections/ballot/:id` (design/Ballot.dc.html: contested positions only, unopposed ones show in the
+  review panel; one choice each or blank; final confirm; `cast_vote()` from 004; the receipt code shown once; "You
+  have voted" afterwards, never the choices). `Results` at `/elections/results/:id` (design/Results.dc.html: live
+  turnout with a countdown, refreshed every 30 seconds; the Chair's non-voter list, "Send reminder" through
+  `send_voting_reminder()` and "Close voting early" (only once everyone has voted); after close the results and
+  `election_outcomes()` from 018 with Elected / Tied / Unopposed, the run-off button for the Chair through
+  `start_runoff()`, Certify for the Chair and observer, "Check my receipt code" and "Download results PDF", which
+  prints). `VotingParts` has the receipt check and run-off dialogs. A run-off is its own election with `runoff_of` set.
+- `src/pages/home/Notices.tsx`: in-app notices on both Home pages, from `my_notices()` in 018 (for now only the
+  Elections Chair's voting reminders), with Dismiss.
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

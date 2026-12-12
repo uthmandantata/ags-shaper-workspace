@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007-016 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-018 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 129 functions in 001-005 and 007-016 it compares this database's
+-- For each of the 141 functions in 001-005 and 007-018 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007-016 give it.
+-- gets the same rights 001-005 and 007-018 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -86,7 +86,7 @@ begin
   return v_profile;
 end;
 $function$$def$),
-    ('public.advance_election(uuid)', '96eb85116722ab8bb31eaa1f6efa76fa', false, true,
+    ('public.advance_election(uuid)', '56b24487290da2959c499466f93720a7', false, true,
 $def$CREATE OR REPLACE FUNCTION public.advance_election(p_election uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -106,8 +106,11 @@ begin
       raise exception 'Name the independent observer first.';
     end if;
     if e.nominations_open_at is null or e.nominations_close_at is null or e.campaign_open_at is null
-       or e.voting_open_at is null or e.voting_close_at is null then
+       or e.campaign_close_at is null or e.voting_open_at is null or e.voting_close_at is null then
       raise exception 'Set every date in the timeline first.';
+    end if;
+    if e.nominations_close_at <= now() then
+      raise exception 'The nominations closing date has already passed. Move it first.';
     end if;
     if not exists (select 1 from public.election_positions where election_id = p_election) then
       raise exception 'Add the positions on the ballot first.';
@@ -118,18 +121,10 @@ begin
 
   elsif e.status = 'nominations' then
     if now() < e.nominations_close_at then
-      raise exception 'Nominations are open until %.', e.nominations_close_at;
+      raise exception 'Nominations are open until %.',
+        to_char(e.nominations_close_at at time zone 'Africa/Lagos', 'FMDD FMMonth YYYY, HH24:MI');
     end if;
-    if now() >= e.voting_open_at then
-      raise exception 'Voting time has already started. Move the voting dates first.';
-    end if;
-    insert into public.election_eligible_voters (election_id, profile_id, full_name)
-    select p_election, p.id, p.full_name
-    from public.profiles p
-    where p.deleted_at is null and p.workspace_role in ('super_admin', 'admin', 'shaper');
-    update public.elections set status = 'campaign', eligibility_frozen_at = now() where id = p_election;
-    perform public.log_election(p_election, 'eligibility_frozen',
-      (select count(*)::text || ' eligible voters' from public.election_eligible_voters where election_id = p_election));
+    perform public.freeze_election_eligibility(p_election);
     return 'campaign';
   end if;
 
@@ -235,6 +230,41 @@ begin
     return 'approved';
   end if;
   return 'waiting for second approval';
+end;
+$function$$def$),
+    ('public.ask_election_question(uuid,text)', '850fde8a1e3e4cc518f041b40d2eb871', false, true,
+$def$CREATE OR REPLACE FUNCTION public.ask_election_question(p_candidate uuid, p_question text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  c       public.election_candidates;
+  v_me    uuid := public.current_profile_id();
+  v_q     text := btrim(coalesce(p_question, ''));
+  v_count integer;
+begin
+  if v_me is null or not public.is_current_shaper() then
+    raise exception 'Only current Shapers can ask candidates questions.' using errcode = '42501';
+  end if;
+  select * into c from public.election_candidates where id = p_candidate;
+  if c.id is null or not public.candidate_is_public(p_candidate)
+     or public.election_phase(c.election_id) not in ('campaign', 'voting') then
+    raise exception 'Questions open when campaign pages are published, until voting closes.';
+  end if;
+  if length(v_q) < 3 or length(v_q) > 500 then
+    raise exception 'A question is 3 to 500 characters.';
+  end if;
+  insert into public.election_questions (candidate_id, asked_by, question)
+  select x.id, v_me, v_q
+  from public.election_candidates x
+  where x.position_id = c.position_id and x.profile_id <> v_me and public.candidate_is_public(x.id);
+  get diagnostics v_count = row_count;
+  if v_count = 0 then
+    raise exception 'You are the only candidate for this position, so there is nobody to ask.';
+  end if;
+  return v_count;
 end;
 $function$$def$),
     ('public.assign_roles(uuid,public.workspace_role,jsonb)', '49a8a233c5ed92ea7a4bc0ac3a8c3e0f', false, true,
@@ -400,14 +430,15 @@ $def$CREATE OR REPLACE FUNCTION public.can_see_all_money()
 AS $function$
   select public.is_super_admin() or public.has_committee_role('finance') or public.is_the_curator();
 $function$$def$),
-    ('public.can_see_election(uuid)', '09415f600f9bee8b3f45ee309c7d5147', false, true,
+    ('public.can_see_election(uuid)', '93694da77b40dee80ae09852c3e2071e', false, true,
 $def$CREATE OR REPLACE FUNCTION public.can_see_election(p_election uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select public.is_member() or public.runs_election(p_election);
+  select public.runs_election(p_election)
+      or (public.is_member() and exists (select 1 from public.elections where id = p_election and status <> 'draft'));
 $function$$def$),
     ('public.can_see_handover()', '80c513c673995dbb1a22a4865ef97716', false, true,
 $def$CREATE OR REPLACE FUNCTION public.can_see_handover()
@@ -743,6 +774,56 @@ AS $function$
   where user_id = auth.uid() and deleted_at is null
   limit 1;
 $function$$def$),
+    ('public.decide_nomination(uuid,boolean,text)', 'adfc1d71ec9ca91dea0b09a2bb06402f', false, true,
+$def$CREATE OR REPLACE FUNCTION public.decide_nomination(p_candidate uuid, p_approve boolean, p_note text DEFAULT NULL::text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  c      public.election_candidates;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  select * into c from public.election_candidates where id = p_candidate for update;
+  if c.id is null or not public.is_election_chair(c.election_id) then
+    raise exception 'Only the Elections Chair accepts or rejects nominations.' using errcode = '42501';
+  end if;
+  if public.pages_published(c.election_id) or public.election_phase(c.election_id) not in ('nominations', 'campaign') then
+    raise exception 'Nominations can be decided until campaign pages are published.';
+  end if;
+  if c.status = 'withdrawn' then
+    raise exception 'This candidate has withdrawn.';
+  end if;
+  if p_approve is null then
+    raise exception 'Accept or reject the nomination.';
+  end if;
+  if not p_approve and v_note is null then
+    raise exception 'Give the reason for rejecting the nomination. The Shaper sees it.';
+  end if;
+  if length(v_note) > 500 then
+    raise exception 'Keep the note to 500 characters.';
+  end if;
+  if p_approve and c.nomination_status = 'rejected' and exists (
+    select 1 from public.election_candidates
+    where election_id = c.election_id and profile_id = c.profile_id and id <> c.id
+      and status <> 'withdrawn' and nomination_status <> 'rejected') then
+    raise exception '% has since been nominated for another position in this election.', c.full_name;
+  end if;
+
+  update public.election_candidates
+  set nomination_status     = case when p_approve then 'approved' else 'rejected' end,
+      nomination_note       = v_note,
+      nomination_decided_at = now(),
+      status      = case when not p_approve and status in ('submitted', 'approved') then 'draft' else status end,
+      approved_at = case when p_approve then approved_at end
+  where id = p_candidate;
+
+  perform public.log_election(c.election_id, case when p_approve then 'nomination_approved' else 'nomination_rejected' end,
+    c.full_name);
+  return case when p_approve then 'approved' else 'rejected' end;
+end;
+$function$$def$),
     ('public.decline_knowledge_file(uuid)', '297a8cb4a064853479ab948597e2c2e5', false, true,
 $def$CREATE OR REPLACE FUNCTION public.decline_knowledge_file(p_file uuid)
  RETURNS void
@@ -759,6 +840,41 @@ begin
   where id = p_file and status = 'pending' and deleted_at is null;
   if not found then
     raise exception 'That upload is no longer waiting for approval.' using errcode = 'P0002';
+  end if;
+end;
+$function$$def$),
+    ('public.dismiss_notice(uuid)', 'c988c5891224ccd19b191b86ae1b41c0', false, true,
+$def$CREATE OR REPLACE FUNCTION public.dismiss_notice(p_notice uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  update public.notices set read_at = now()
+  where id = p_notice and profile_id = public.current_profile_id() and read_at is null;
+$function$$def$),
+    ('public.election_eligibility(uuid)', '2a0a8d1965a2147664e2f833da96ee6d', false, true,
+$def$CREATE OR REPLACE FUNCTION public.election_eligibility(p_election uuid)
+ RETURNS TABLE(profile_id uuid, full_name text, frozen boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not public.runs_election(p_election) then
+    raise exception 'Only the Elections Chair and the observer see the eligibility list.' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.elections e where e.id = p_election and e.eligibility_frozen_at is not null) then
+    return query
+      select v.profile_id, v.full_name, true
+      from public.election_eligible_voters v where v.election_id = p_election
+      order by v.full_name;
+  else
+    return query
+      select p.id, p.full_name, false
+      from public.profiles p
+      where p.deleted_at is null and p.workspace_role in ('super_admin', 'admin', 'shaper')
+      order by p.full_name;
   end if;
 end;
 $function$$def$),
@@ -783,6 +899,45 @@ begin
       and not exists (select 1 from public.election_voters v
                       where v.election_id = p_election and v.profile_id = ev.profile_id)
     order by ev.full_name;
+end;
+$function$$def$),
+    ('public.election_outcomes(uuid)', '3c03b8d6cc0ed258031fee99e3f52dfc', false, true,
+$def$CREATE OR REPLACE FUNCTION public.election_outcomes(p_election uuid)
+ RETURNS TABLE(position_id uuid, outcome text, candidate_ids uuid[], votes bigint, blanks bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+begin
+  -- Refuses until voting has closed (election_results() checks), then clears any reminder still waiting
+  perform 1 from public.election_results(p_election) limit 1;
+  delete from public.notices where kind = 'election_reminder' and ref_id = p_election;
+  return query
+    with r as (
+      select * from public.election_results(p_election)
+    ), c as (
+      select r.position_id, r.candidate_id, r.votes from r where r.candidate_id is not null
+    ), per as (
+      select p.id as pid,
+             (select count(*) from c where c.position_id = p.id) as n,
+             (select max(c.votes) from c where c.position_id = p.id) as top,
+             coalesce((select sum(c.votes) from c where c.position_id = p.id), 0)::bigint as cast_votes,
+             coalesce((select r.votes from r where r.position_id = p.id and r.candidate_id is null), 0)::bigint as blank_votes
+      from public.election_positions p
+      where p.election_id = p_election
+    )
+    select per.pid,
+           case when per.n = 0 then 'no_candidates'
+                when per.n = 1 then 'unopposed'
+                when (select count(*) from c where c.position_id = per.pid and c.votes = per.top) > 1 then 'tied'
+                else 'elected' end,
+           coalesce(array(select c.candidate_id from c
+                          where c.position_id = per.pid and c.votes = per.top
+                          order by c.candidate_id), '{}'::uuid[]),
+           per.cast_votes,
+           per.blank_votes
+    from per;
 end;
 $function$$def$),
     ('public.election_phase(uuid)', '10a48b522ba283b741e88c072e7c65dc', false, true,
@@ -830,6 +985,20 @@ begin
     from public.election_positions p
     where p.election_id = p_election
     order by 3, 6 desc;
+end;
+$function$$def$),
+    ('public.election_sync(uuid)', '168109e354fabd46f8d3a7f81ad90d9d', false, true,
+$def$CREATE OR REPLACE FUNCTION public.election_sync(p_election uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if exists (select 1 from public.elections
+             where id = p_election and status = 'nominations' and now() >= nominations_close_at) then
+    perform public.freeze_election_eligibility(p_election);
+  end if;
 end;
 $function$$def$),
     ('public.election_turnout(uuid)', '44bdd45b90cde552ceef97f77f76d2d4', false, true,
@@ -882,6 +1051,34 @@ AS $function$
     from public.events e where e.id = p_event
   ), false);
 $function$$def$),
+    ('public.freeze_election_eligibility(uuid)', '2fdae0dc14123cc90cb6c157f73f7baa', false, false,
+$def$CREATE OR REPLACE FUNCTION public.freeze_election_eligibility(p_election uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  e public.elections;
+begin
+  select * into e from public.elections where id = p_election for update;
+  if e.id is null or e.status <> 'nominations' or e.eligibility_frozen_at is not null then
+    return;
+  end if;
+  insert into public.election_eligible_voters (election_id, profile_id, full_name)
+  select p_election, p.id, p.full_name
+  from public.profiles p
+  where p.deleted_at is null and p.workspace_role in ('super_admin', 'admin', 'shaper')
+  on conflict do nothing;
+  update public.elections set status = 'campaign', eligibility_frozen_at = now() where id = p_election;
+  -- By the Chair, or by the clock (no actor)
+  insert into public.election_log (election_id, actor_id, action, details)
+  values (p_election,
+          case when public.is_election_chair(p_election) then public.current_profile_id() end,
+          'eligibility_frozen',
+          (select count(*)::text || ' eligible voters' from public.election_eligible_voters where election_id = p_election));
+end;
+$function$$def$),
     ('public.guard_applicant_changes()', '9f16b9f9fffdddc010f765e59f084e3d', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_applicant_changes()
  RETURNS trigger
@@ -933,17 +1130,18 @@ begin
   return new;
 end;
 $function$$def$),
-    ('public.guard_candidate()', '27d608fc562389f1b325be7ccc9084fa', false, true,
+    ('public.guard_candidate()', 'f246ced45bf9cef42d590945beaf6985', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_candidate()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
 declare
-  v_phase    text := public.election_phase(new.election_id);
-  v_chair    boolean := public.is_election_chair(new.election_id);
-  v_me       uuid := public.current_profile_id();
-  v_profile  public.profiles;
+  v_phase   text := public.election_phase(new.election_id);
+  v_chair   boolean := public.is_election_chair(new.election_id);
+  v_me      uuid := public.current_profile_id();
+  v_e       public.elections;
+  v_profile public.profiles;
   v_content_changed boolean;
 begin
   new.updated_at := now();
@@ -952,8 +1150,14 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
-    if v_phase not in ('draft', 'nominations') and not public.is_trusted_session() then
-      raise exception 'Nominations are closed.' using errcode = '42501';
+    if not public.is_trusted_session() then
+      select * into v_e from public.elections where id = new.election_id;
+      if v_phase is distinct from 'nominations' or now() < v_e.nominations_open_at or now() >= v_e.nominations_close_at then
+        raise exception 'Nominations are not open.';
+      end if;
+      if new.profile_id is distinct from v_me then
+        raise exception 'Shapers nominate themselves. You cannot nominate someone else.' using errcode = '42501';
+      end if;
     end if;
     if exists (select 1 from public.elections where id = new.election_id
                and new.profile_id in (chair_id, coalesce(observer_id, chair_id))) then
@@ -963,12 +1167,21 @@ begin
     if v_profile.id is null or v_profile.workspace_role not in ('super_admin', 'admin', 'shaper') then
       raise exception 'Only current Shapers can stand.';
     end if;
+    if exists (select 1 from public.election_candidates
+               where election_id = new.election_id and profile_id = new.profile_id
+                 and status <> 'withdrawn' and nomination_status <> 'rejected') then
+      raise exception 'You can stand for one position in each election. Withdraw your other nomination first.';
+    end if;
     new.full_name    := v_profile.full_name;
     new.hub_role     := coalesce(new.hub_role, v_profile.headline);
     new.shaper_since := coalesce(new.shaper_since, v_profile.joined_year);
     new.status       := 'draft';
     new.approved_at  := null;
+    new.chair_note   := null;
     new.nominated_by := v_me;
+    new.nomination_status     := 'pending';
+    new.nomination_note       := null;
+    new.nomination_decided_at := null;
     return new;
   end if;
 
@@ -977,12 +1190,20 @@ begin
   end if;
 
   if new.election_id <> old.election_id or new.profile_id <> old.profile_id or new.position_id <> old.position_id
-     or new.full_name <> old.full_name then
+     or new.full_name <> old.full_name or new.nominated_by is distinct from old.nominated_by
+     or new.created_at <> old.created_at then
     raise exception 'A candidacy cannot be moved.' using errcode = '42501';
   end if;
+  if (new.nomination_status, new.nomination_note, new.nomination_decided_at)
+     is distinct from (old.nomination_status, old.nomination_note, old.nomination_decided_at) then
+    raise exception 'Only the Elections Chair accepts or rejects nominations.' using errcode = '42501';
+  end if;
+  if old.status = 'withdrawn' then
+    raise exception 'This candidacy has been withdrawn.';
+  end if;
 
-  -- Withdrawing is always allowed for the candidate, until voting starts
-  if new.status = 'withdrawn' and old.status <> 'withdrawn' then
+  -- Withdrawing: the candidate or the Chair, until voting starts
+  if new.status = 'withdrawn' then
     if old.profile_id <> v_me and not v_chair then
       raise exception 'Only the candidate or the Chair can withdraw a candidacy.' using errcode = '42501';
     end if;
@@ -998,12 +1219,19 @@ begin
   end if;
 
   v_content_changed :=
-    (to_jsonb(new) - array['status', 'chair_note', 'approved_at', 'updated_at', 'sort_order'])
-    <> (to_jsonb(old) - array['status', 'chair_note', 'approved_at', 'updated_at', 'sort_order']);
+    (new.photo_path, new.pitch, new.why_running, new.track_record, new.priorities, new.video_path, new.video_seconds,
+     new.video_url, new.hub_role, new.shaper_since)
+    is distinct from
+    (old.photo_path, old.pitch, old.why_running, old.track_record, old.priorities, old.video_path, old.video_seconds,
+     old.video_url, old.hub_role, old.shaper_since);
 
   if old.profile_id = v_me then
     -- The candidate: page content, and submitting it for approval
-    if new.chair_note is distinct from old.chair_note or new.sort_order <> old.sort_order then
+    if old.nomination_status = 'rejected' then
+      raise exception 'Your nomination was not accepted, so this page can no longer change.';
+    end if;
+    if new.chair_note is distinct from old.chair_note or new.sort_order <> old.sort_order
+       or new.approved_at is distinct from old.approved_at then
       raise exception 'Only the Chair can change that.' using errcode = '42501';
     end if;
     if new.status is distinct from old.status and not (new.status = 'submitted' and old.status in ('draft', 'changes_requested')) then
@@ -1013,9 +1241,16 @@ begin
       new.status := 'draft';                                  -- edited after submitting: submit again
       new.approved_at := null;
     end if;
-    if new.status = 'submitted' then
+    if new.status = 'submitted' and old.status <> 'submitted' then
+      if old.nomination_status <> 'approved' then
+        raise exception 'The Elections Chair needs to accept your nomination before you submit your page.';
+      end if;
       if new.photo_path is null or public.word_count(new.pitch) = 0 or public.word_count(new.why_running) = 0
-         or jsonb_array_length(new.track_record) <> 3 or jsonb_array_length(new.priorities) <> 3 then
+         or jsonb_array_length(new.track_record) <> 3 or jsonb_array_length(new.priorities) <> 3
+         or exists (select 1 from jsonb_array_elements(new.track_record) x
+                    where jsonb_typeof(x) <> 'object' or coalesce(btrim(x ->> 'title'), '') = '')
+         or exists (select 1 from jsonb_array_elements(new.priorities) x
+                    where jsonb_typeof(x) <> 'object' or coalesce(btrim(x ->> 'title'), '') = '') then
         raise exception 'Add a photo, a pitch, why you are running, three track record items and three priorities before submitting.';
       end if;
     end if;
@@ -1030,8 +1265,16 @@ begin
          and not (old.status = 'approved' and new.status = 'changes_requested') then
         raise exception 'The Chair can approve a submitted page or ask for changes.' using errcode = '42501';
       end if;
+      if new.status = 'approved' and old.nomination_status <> 'approved' then
+        raise exception 'Accept the nomination before approving the page.';
+      end if;
+      if new.status = 'changes_requested' and coalesce(btrim(new.chair_note), '') = '' then
+        raise exception 'Say what needs to change. The candidate sees your note.';
+      end if;
       new.approved_at := case when new.status = 'approved' then now() end;
       perform public.log_election(new.election_id, 'candidate_' || new.status, new.full_name);
+    else
+      new.approved_at := old.approved_at;
     end if;
     return new;
   end if;
@@ -1053,7 +1296,7 @@ begin
   return old;
 end;
 $function$$def$),
-    ('public.guard_election()', 'fb8669898175a406b26fbd1cb5317eef', false, true,
+    ('public.guard_election()', '089b10f84f44f661e979505360f65663', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_election()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1087,7 +1330,7 @@ begin
     return new;
   end if;
 
-  -- These change only through the functions below
+  -- These change only through the election functions
   if new.status is distinct from old.status
      or new.chair_id is distinct from old.chair_id
      or new.eligibility_frozen_at is distinct from old.eligibility_frozen_at
@@ -1102,11 +1345,25 @@ begin
   if new.observer_id is distinct from old.observer_id and v_phase <> 'draft' then
     raise exception 'The observer is fixed once nominations open.' using errcode = '42501';
   end if;
+  if new.rules is distinct from old.rules and v_phase <> 'draft' then
+    raise exception 'The rules are fixed once nominations open.' using errcode = '42501';
+  end if;
   if v_phase in ('voting', 'closed', 'certified')
-     and (new.nominations_open_at, new.nominations_close_at, new.campaign_open_at, new.voting_open_at, new.voting_close_at)
+     and (new.nominations_open_at, new.nominations_close_at, new.campaign_open_at, new.campaign_close_at,
+          new.voting_open_at, new.voting_close_at)
          is distinct from
-         (old.nominations_open_at, old.nominations_close_at, old.campaign_open_at, old.voting_open_at, old.voting_close_at) then
+         (old.nominations_open_at, old.nominations_close_at, old.campaign_open_at, old.campaign_close_at,
+          old.voting_open_at, old.voting_close_at) then
     raise exception 'The timeline cannot change once voting has started.' using errcode = '42501';
+  end if;
+  -- Once nominations open, only the close date moves, and only to a time still to come
+  if v_phase <> 'draft'
+     and (new.nominations_open_at, new.nominations_close_at) is distinct from (old.nominations_open_at, old.nominations_close_at)
+     and not (v_phase = 'nominations' and now() < old.nominations_close_at
+              and new.nominations_open_at is not distinct from old.nominations_open_at
+              and new.nominations_close_at > now()) then
+    raise exception 'Once nominations open, only the closing date can move, to a time that hasn''t passed, until nominations close.'
+      using errcode = '42501';
   end if;
   if v_phase in ('nominations', 'campaign') and new.voting_open_at is distinct from old.voting_open_at
      and new.voting_open_at <= now() then
@@ -1147,6 +1404,25 @@ begin
     raise exception 'A position cannot move to another election.';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
+end;
+$function$$def$),
+    ('public.guard_election_runoff()', 'b70e2ce968a6a05d548bfda58b536810', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_election_runoff()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.runoff_of := null;
+    new.runoff_position_id := null;
+  elsif (new.runoff_of, new.runoff_position_id) is distinct from (old.runoff_of, old.runoff_position_id) then
+    raise exception 'Use the election functions to move the election on.' using errcode = '42501';
+  end if;
+  return new;
 end;
 $function$$def$),
     ('public.guard_event()', '970ebb8a2222d90957f3c0f24cfad213', false, true,
@@ -2077,6 +2353,18 @@ begin
   return null;
 end;
 $function$$def$),
+    ('public.log_nomination()', '0bc40637df79601757ddd8dfc597165a', false, true,
+$def$CREATE OR REPLACE FUNCTION public.log_nomination()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  perform public.log_election(new.election_id, 'nominated',
+    new.full_name || ' for ' || coalesce((select title from public.election_positions where id = new.position_id), 'a position'));
+  return null;
+end;
+$function$$def$),
     ('public.log_role_change()', '8284e8352ae2a3f0a43da81e4f00cbc5', false, true,
 $def$CREATE OR REPLACE FUNCTION public.log_role_change()
  RETURNS trigger
@@ -2148,6 +2436,32 @@ AS $function$
         or (p_action = 'update' and m.notes_by = public.current_profile_id() and public.is_current_shaper())
     from public.meetings m where m.id = p_meeting
   ), false);
+$function$$def$),
+    ('public.my_notices()', 'd00a8135e3b8b4a2c502ac593845d7ab', false, true,
+$def$CREATE OR REPLACE FUNCTION public.my_notices()
+ RETURNS TABLE(id uuid, kind text, ref_id uuid, title text, body text, link text, created_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare
+  v_me uuid := public.current_profile_id();
+begin
+  if v_me is null then
+    return;
+  end if;
+  delete from public.notices n
+  where n.profile_id = v_me and n.kind = 'election_reminder'
+    and (public.election_phase(n.ref_id) is distinct from 'voting'
+         or exists (select 1 from public.election_voters v where v.election_id = n.ref_id and v.profile_id = v_me));
+  return query
+    select n.id, n.kind, n.ref_id, n.title, n.body, n.link, n.created_at
+    from public.notices n
+    where n.profile_id = v_me and n.read_at is null
+    order by n.created_at desc
+    limit 20;
+end;
 $function$$def$),
     ('public.my_role_keys()', '00b3b61c694e299482ebceba5d7b770a', false, true,
 $def$CREATE OR REPLACE FUNCTION public.my_role_keys()
@@ -2272,7 +2586,7 @@ AS $function$
     and (p_type is null or r.type = p_type)
   order by r.published_at desc nulls last, r.title;
 $function$$def$),
-    ('public.publish_campaign_pages(uuid)', '97ad56ba260eb07e9c2c37194d8f5de5', false, true,
+    ('public.publish_campaign_pages(uuid)', '975c8dcd8dc21bb8d8041c4805397f18', false, true,
 $def$CREATE OR REPLACE FUNCTION public.publish_campaign_pages(p_election uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -2288,13 +2602,21 @@ begin
     raise exception 'Only the Elections Chair publishes campaign pages.' using errcode = '42501';
   end if;
   if public.election_phase(p_election) <> 'campaign' or e.pages_published_at is not null then
-    raise exception 'Campaign pages are published once, during the campaign step.';
+    raise exception 'Campaign pages are published once, after nominations close and before voting opens.';
   end if;
   if exists (select 1 from public.election_candidates where election_id = p_election
-             and status not in ('approved', 'withdrawn')) then
+             and status <> 'withdrawn' and nomination_status = 'pending') then
+    raise exception 'Accept or reject every nomination first.';
+  end if;
+  if exists (select 1 from public.election_candidates where election_id = p_election
+             and status <> 'withdrawn' and nomination_status = 'approved' and status <> 'approved') then
     raise exception 'Every candidate''s page must be approved (or withdrawn) before pages go live together.';
   end if;
-  select count(*) into v_count from public.election_candidates where election_id = p_election and status = 'approved';
+  select count(*) into v_count from public.election_candidates
+  where election_id = p_election and status = 'approved' and nomination_status = 'approved';
+  if v_count = 0 then
+    raise exception 'There are no approved campaign pages to publish.';
+  end if;
   update public.elections set pages_published_at = now() where id = p_election;
   perform public.log_election(p_election, 'pages_published', v_count::text || ' campaign pages');
   return v_count;
@@ -2546,6 +2868,43 @@ begin
   where id = p_election;
 end;
 $function$$def$),
+    ('public.send_voting_reminder(uuid)', '1fda560a7497c9041819f3a1eced191e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.send_voting_reminder(p_election uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  e       public.elections;
+  v_count integer;
+begin
+  select * into e from public.elections where id = p_election;
+  if e.id is null or not public.is_election_chair(p_election) then
+    raise exception 'Only the Elections Chair sends reminders.' using errcode = '42501';
+  end if;
+  if public.election_phase(p_election) <> 'voting' then
+    raise exception 'Reminders go out while voting is open.';
+  end if;
+
+  delete from public.notices where kind = 'election_reminder' and ref_id = p_election;
+  insert into public.notices (profile_id, kind, ref_id, title, body, link)
+  select ev.profile_id, 'election_reminder', p_election,
+         'You haven''t voted yet',
+         left(e.title, 200) || ': voting closes ' ||
+           to_char(e.voting_close_at at time zone 'Africa/Lagos', 'FMDD FMMonth "at" FMHH12:MI AM') ||
+           '. Your vote is secret, and you can leave any position blank.',
+         '/elections/ballot/' || p_election::text
+  from public.election_eligible_voters ev
+  where ev.election_id = p_election
+    and not exists (select 1 from public.election_voters v
+                    where v.election_id = p_election and v.profile_id = ev.profile_id);
+  get diagnostics v_count = row_count;
+
+  perform public.log_election(p_election, 'reminder_sent', v_count::text || ' Shapers');
+  return v_count;
+end;
+$function$$def$),
     ('public.set_actor()', '2619988e7373d21d634445accc8fb03e', false, true,
 $def$CREATE OR REPLACE FUNCTION public.set_actor()
  RETURNS trigger
@@ -2601,6 +2960,95 @@ begin
   get diagnostics v_count = row_count;
   update public.workspace_settings set handover_season_started_at = now() where id;
   return v_count;
+end;
+$function$$def$),
+    ('public.start_runoff(uuid,uuid,timestamp with time zone,timestamp with time zone)', '9ef481cb8601bc16c039de6ade2c5a26', false, true,
+$def$CREATE OR REPLACE FUNCTION public.start_runoff(p_election uuid, p_position uuid, p_voting_open_at timestamp with time zone, p_voting_close_at timestamp with time zone)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  e         public.elections;
+  v_pos     public.election_positions;
+  v_outcome text;
+  v_tied    uuid[];
+  v_new     uuid;
+  v_new_pos uuid;
+  v_cand    uuid;
+  c         public.election_candidates;
+begin
+  select * into e from public.elections where id = p_election for update;
+  if e.id is null or e.chair_id is distinct from public.current_profile_id() then
+    raise exception 'Only the Elections Chair starts a run-off.' using errcode = '42501';
+  end if;
+  if public.election_phase(p_election) not in ('closed', 'certified') then
+    raise exception 'A run-off can start once voting has closed.';
+  end if;
+  select * into v_pos from public.election_positions where id = p_position and election_id = p_election;
+  if v_pos.id is null then
+    raise exception 'That position is not on this ballot.';
+  end if;
+  if exists (select 1 from public.elections where runoff_of = p_election and runoff_position_id = p_position) then
+    raise exception 'A run-off for % has already been started.', v_pos.title;
+  end if;
+  select o.outcome, o.candidate_ids into v_outcome, v_tied
+  from public.election_outcomes(p_election) o where o.position_id = p_position;
+  if v_outcome is distinct from 'tied' then
+    raise exception 'There is no tie for %, so there is nothing to run off.', v_pos.title;
+  end if;
+  if p_voting_open_at is null or p_voting_close_at is null then
+    raise exception 'Set when run-off voting opens and closes.';
+  end if;
+  if p_voting_open_at <= now() then
+    raise exception 'Run-off voting must open in the future.';
+  end if;
+  if p_voting_close_at <= p_voting_open_at then
+    raise exception 'Run-off voting must close after it opens.';
+  end if;
+
+  -- The run-off: nominations and the campaign are carried over, so they
+  -- are marked as over the moment it starts
+  insert into public.elections (title, year, chair_id, observer_id, observer_label, rules,
+                                nominations_open_at, nominations_close_at, campaign_open_at, campaign_close_at,
+                                voting_open_at, voting_close_at, runoff_of, runoff_position_id)
+  values (left(e.title || ': ' || v_pos.title || ' run-off', 200), e.year, e.chair_id, e.observer_id, e.observer_label, e.rules,
+          now() - interval '1 second', now(), now(), p_voting_open_at,
+          p_voting_open_at, p_voting_close_at, p_election, p_position)
+  returning id into v_new;
+
+  insert into public.election_positions (election_id, title, sort_order)
+  values (v_new, v_pos.title, v_pos.sort_order)
+  returning id into v_new_pos;
+
+  for c in select * from public.election_candidates where id = any (v_tied) order by sort_order, full_name loop
+    insert into public.election_candidates (election_id, position_id, profile_id, hub_role, shaper_since, sort_order,
+                                            photo_path, pitch, why_running, track_record, priorities,
+                                            video_path, video_seconds, video_url)
+    values (v_new, v_new_pos, c.profile_id, c.hub_role, c.shaper_since, c.sort_order,
+            c.photo_path, c.pitch, c.why_running, c.track_record, c.priorities,
+            c.video_path, c.video_seconds, c.video_url)
+    returning id into v_cand;
+    update public.election_candidates
+    set status = 'approved', approved_at = now(),
+        nomination_status = 'approved', nomination_decided_at = now()
+    where id = v_cand;
+  end loop;
+
+  insert into public.election_eligible_voters (election_id, profile_id, full_name)
+  select v_new, ev.profile_id, ev.full_name
+  from public.election_eligible_voters ev where ev.election_id = p_election;
+
+  update public.elections
+  set status = 'campaign', eligibility_frozen_at = now(), pages_published_at = now()
+  where id = v_new;
+
+  perform public.log_election(p_election, 'runoff_started', v_pos.title);
+  perform public.log_election(v_new, 'runoff_created',
+    array_length(v_tied, 1)::text || ' tied candidates for ' || v_pos.title || ', '
+    || (select count(*)::text from public.election_eligible_voters where election_id = v_new) || ' eligible voters');
+  return v_new;
 end;
 $function$$def$),
     ('public.submit_application(uuid,text,text,text,date,text,boolean,text,jsonb,jsonb,boolean,text)', 'a3c53dba5a3fa1d7045343a2ee2960f0', true, true,
@@ -2867,6 +3315,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007-016.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-018.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

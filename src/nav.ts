@@ -1,5 +1,4 @@
 // Menu items from design/Sidebar.dc.html. Who sees which item is decided by canSeeNav() in src/lib/access.ts.
-// Elections is in the design but is built after launch, so it has no menu item yet.
 
 export type NavItem = {
   id: string
@@ -72,6 +71,14 @@ export const navItems: NavItem[] = [
     icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',
     title: 'Notes, decisions and actions',
     design: 'Meetings.dc.html',
+  },
+  {
+    id: 'elections',
+    label: 'Elections',
+    path: '/elections',
+    icon: 'M4 12h16v8H4zM8 12V4h8v8M10 8l1.5 1.5L14 6',
+    title: 'Leadership election',
+    design: 'Elections.dc.html',
   },
   {
     id: 'impact',
