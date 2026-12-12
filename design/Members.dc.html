@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Members</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EEF3}
+h1,h2,h3{font-family:'Bricolage Grotesque','Arial Narrow',sans-serif;font-variation-settings:'wdth' 85;letter-spacing:-0.02em;margin:0}
+a{color:#155597;text-decoration:none}a:hover{color:#0A1A4A;text-decoration:underline}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;background:#fff;border:1px solid #C9D3E0;border-radius:20px;font-size:15px}
+.t th{text-align:left;font-size:13px;font-weight:600;color:#4A5878;padding:14px 16px;border-bottom:1px solid #C9D3E0;background:#F6F8FB}
+.t td{padding:14px 16px;border-bottom:1px solid #E1E7EF;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+
+</style>
+</helmet>
+<div style="width:100%;min-height:1500px;display:flex;flex-wrap:wrap;background:#E9EEF3;color:#0A1A4A;font-family:'Instrument Sans',system-ui,sans-serif">
+<div style="flex:1 1 240px;background:#fff;border-right:1px solid #C9D3E0"><dc-import name="Sidebar" active="members" hint-size="100%,760px"></dc-import></div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px;max-width:720px">
+<span style="font-size:15px;color:#4A5878">Members</span>
+<h1 style="font-size:48px;font-weight:800;line-height:1">The people of the hub</h1>
+<p style="margin:4px 0 0;font-size:17px;line-height:1.5;color:#3C4C75">Everyone in one place: roles, committees, contact details and how active each Shaper has been this term.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 20px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">Export list</button><button type="button" style="background:#C70E5D;color:#fff;border:0;border-radius:999px;padding:0 22px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">Add member</button></div>
+</header>
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<div role="group" aria-label="Filter" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" style="background:#0A1A4A;color:#fff;border:1px solid #0A1A4A;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Everyone (35)</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Curatorship</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Impact Office</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Secretariat</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Communications</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Finance</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Technology & Website</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">All 19 committees</button></div>
+<label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:44px"><span style="font-size:14px;color:#4A5878">Status</span><select aria-label="Status" style="border:0;background:transparent;font:inherit;font-size:15px;color:#0A1A4A"><option>All</option><option>Active</option><option>On leave</option><option>Alumni</option></select></label>
+</div>
+<div style="overflow-x:auto"><table class="t" style="min-width:860px">
+<thead><tr><th scope="col" style="width:24%">Name</th><th scope="col" style="width:22%">Role</th><th scope="col" style="width:15%">Committee</th><th scope="col" style="width:8%">Joined</th><th scope="col" style="width:10%">Status</th><th scope="col" style="width:15%">Attendance</th><th scope="col" style="width:6%"><br></th></tr></thead>
+<tbody><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/714ed41a44d5a3e490dc674418035ac5" alt="Solape Sonuga" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Solape Sonuga</span></div></th>
+<td>Curator</td><td>Curatorship</td><td>2022</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:96%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">96%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/8a4e00814114bceeebdd4c7c4d322141" alt="Saraya Yaduma" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Saraya Yaduma</span></div></th>
+<td>Impact Officer</td><td>Impact Office</td><td>2023</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:91%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">91%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/8abc7a57c88ea92ba3a5ff93b82a6982" alt="Ifechi Anikwe" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Ifechi Anikwe</span></div></th>
+<td>Lead, Climate and Environment</td><td>Climate and Environment</td><td>2023</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:88%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">88%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/9f6c55b4fa1a4ae94c706175328526bf" alt="Nelson Akpofe" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Nelson Akpofe</span></div></th>
+<td>Lead, Impact Office</td><td>Impact Office</td><td>2022</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:84%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">84%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/a17121dfc15af2b8fc55a7bfb196ce6e" alt="Uthman Dantata" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Uthman Dantata</span></div></th>
+<td>Lead, Technology & Website</td><td>Technology & Website</td><td>2024</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:93%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">93%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr><tr>
+<th scope="row" style="text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid #E1E7EF;background:#fff"><div style="display:flex;align-items:center;gap:12px"><img src="/_blob/eb58c45be2b3f8d958053425d4295c47" alt="Titilayo Olaniyan" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><span>Titilayo Olaniyan</span></div></th>
+<td>Co-Lead, Impact Office · Co-Lead, Shaping Politics</td><td>Impact Office</td><td>2024</td><td><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Active</span></td>
+<td><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:6px;border-radius:999px;background:#E1E7EF"><div style="width:62%;height:6px;border-radius:999px;background:#155597"></div></div><span style="font-size:14px;color:#3C4C75;width:36px">62%</span></div></td>
+<td><a href="#profile" style="font-weight:600">View</a></td></tr></tbody></table></div>
+<p style="margin:0;font-size:15px;color:#4A5878">Showing 6 of 35 members. <a href="#" style="font-weight:600">Load the rest</a></p>
+<div id="profile" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<div style="grid-column:span 2"><section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;align-items:center;gap:16px"><img src="/_blob/714ed41a44d5a3e490dc674418035ac5" alt="Solape Sonuga" style="width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none"><div><h2 style="font-size:28px;font-weight:800">Solape Sonuga</h2><div style="color:#4A5878;font-size:15px">Curator · Curatorship · Shaper since 2022</div></div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:15px">
+<div><div style="font-size:13px;color:#4A5878">Email</div><div>[hub email]</div></div>
+<div><div style="font-size:13px;color:#4A5878">Phone</div><div>[phone]</div></div>
+<div><div style="font-size:13px;color:#4A5878">Skills</div><div>Policy, public sector reform, programmes</div></div>
+<div><div style="font-size:13px;color:#4A5878">Birthday</div><div>[month only]</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:13px;color:#4A5878">Projects</div><div style="display:flex;flex-wrap:wrap;gap:8px"><span style="display:inline-block;background:#DCE8F7;color:#124A85;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Each One, Read One</span><span style="display:inline-block;background:#DCE8F7;color:#124A85;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Shaping Politics</span><span style="display:inline-block;background:#DCE8F7;color:#124A85;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Annual Retreat</span></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:13px;color:#4A5878">Contribution this term</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<div style="background:#E9EEF3;border-radius:14px;padding:12px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:800">48</div><div style="font-size:13px;color:#3C4C75">hours logged</div></div>
+<div style="background:#E9EEF3;border-radius:14px;padding:12px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:800">11/12</div><div style="font-size:13px;color:#3C4C75">meetings</div></div>
+<div style="background:#E9EEF3;border-radius:14px;padding:12px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:800">3</div><div style="font-size:13px;color:#3C4C75">projects</div></div>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:13px;color:#4A5878">Onboarding</div>
+<div style="font-size:15px;display:flex;flex-direction:column;gap:6px"><span><span style="color:#0E6B3A;font-weight:700" aria-hidden="true">&#10003;</span> Signed Code of Conduct</span><span><span style="color:#0E6B3A;font-weight:700" aria-hidden="true">&#10003;</span> Joined WhatsApp community</span><span><span style="color:#0E6B3A;font-weight:700" aria-hidden="true">&#10003;</span> Added to shared drive</span><span><span style="color:#0E6B3A;font-weight:700" aria-hidden="true">&#10003;</span> Met the Curator</span></div></div></section></div>
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><h2 style="font-size:26px;font-weight:800">New Shaper onboarding</h2><p style="margin:0;font-size:15px;line-height:1.5;color:#3C4C75">Every new member gets the same checklist on day one, so nobody depends on who happens to remember.</p><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Sign the Code of Conduct</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Complete your profile and photo</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Join the WhatsApp community</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Get access to the shared drive</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Pick a committee and project</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E1E7EF;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;border:2px solid #155597;flex:none"></span>Coffee with the Curator</div></section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

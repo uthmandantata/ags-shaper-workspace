@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EEF3}
+h1,h2,h3{font-family:'Bricolage Grotesque','Arial Narrow',sans-serif;font-variation-settings:'wdth' 85;letter-spacing:-0.02em;margin:0}
+a{color:#155597;text-decoration:none}a:hover{color:#0A1A4A;text-decoration:underline}
+</style>
+</helmet>
+<div style="width:100%;min-height:1200px;display:flex;flex-wrap:wrap;background:#E9EEF3;color:#0A1A4A;font-family:'Instrument Sans',system-ui,sans-serif">
+<div style="flex:1 1 240px;background:#fff;border-right:1px solid #C9D3E0"><dc-import name="Sidebar" active="home" hint-size="100%,760px"></dc-import></div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:15px;color:#4A5878">Friday, 11 December 2026</span>
+<h1 style="font-size:48px;font-weight:800;line-height:1">Good morning, Uthman</h1>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<label style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #B9C6D8;border-radius:999px;padding:0 18px;min-height:44px;width:280px;max-width:100%;box-sizing:border-box">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input type="search" placeholder="Search people, projects, files" aria-label="Search the workspace" style="border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:#0A1A4A;flex:1;min-width:0">
+</label>
+<button type="button" style="background:#C70E5D;color:#fff;border:0;border-radius:999px;padding:0 22px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">Post project update</button>
+</div>
+</header>
+
+<section aria-label="Hub at a glance" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+<div style="background:#0A1A4A;color:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:14px;color:#C9D6EE">Active members</span>
+<span style="font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 85;font-size:44px;font-weight:800;line-height:1">35</span>
+<span style="font-size:14px;color:#C9D6EE">Class of 2025-2026</span>
+</div>
+<div style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:14px;color:#4A5878">Live projects</span>
+<span style="font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 85;font-size:44px;font-weight:800;line-height:1">9</span>
+<span style="font-size:14px;color:#B0154F;font-weight:600">3 behind schedule</span>
+</div>
+<div style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:14px;color:#4A5878">Volunteer hours this term</span>
+<span style="font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 85;font-size:44px;font-weight:800;line-height:1">1,240</span>
+<span style="font-size:14px;color:#4A5878">Logged across all projects</span>
+</div>
+<div style="background:#155597;color:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:14px;color:#DCE8F7">Applications to review</span>
+<span style="font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 85;font-size:44px;font-weight:800;line-height:1">12</span>
+<span style="font-size:14px;color:#DCE8F7">Intake closes 31 January</span>
+</div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+
+<section style="grid-column:span 2;background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="font-size:26px;font-weight:800">Needs your attention</h2><span style="font-size:14px;color:#4A5878">5 items</span></div>
+<div style="display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #E1E7EF">
+<span style="width:10px;height:10px;border-radius:50%;background:#C70E5D;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">Recycle for Education has no update for 3 weeks</div><div style="font-size:14px;color:#4A5878">Owner: Ifechi Anikwe · Last update 20 November</div></div>
+<a href="ProjectDetail.dc.html" style="font-weight:600;font-size:15px;padding:10px 0">Nudge</a>
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #E1E7EF">
+<span style="width:10px;height:10px;border-radius:50%;background:#C70E5D;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">12 applications waiting for a reviewer</div><div style="font-size:14px;color:#4A5878">You are assigned 4 of them</div></div>
+<a href="Recruitment.dc.html" style="font-weight:600;font-size:15px;padding:10px 0">Review</a>
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #E1E7EF">
+<span style="width:10px;height:10px;border-radius:50%;background:#E8A317;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">Handover note missing for Technology and Web</div><div style="font-size:14px;color:#4A5878">Due before the June handover · 4 of 9 roles done</div></div>
+<a href="Handover.dc.html" style="font-weight:600;font-size:15px;padding:10px 0">Write it</a>
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #E1E7EF">
+<span style="width:10px;height:10px;border-radius:50%;background:#E8A317;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">2 action items from the General Meeting are overdue</div><div style="font-size:14px;color:#4A5878">Meeting held 29 November</div></div>
+<a href="Meetings.dc.html" style="font-weight:600;font-size:15px;padding:10px 0">Open notes</a>
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #E1E7EF">
+<span style="width:10px;height:10px;border-radius:50%;background:#155597;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">Follow up with a sponsor, due Monday</div><div style="font-size:14px;color:#4A5878">Partner owner: Nelson Akpofe</div></div>
+<a href="Partners.dc.html" style="font-weight:600;font-size:15px;padding:10px 0">See partner</a>
+</div>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:26px;font-weight:800">Coming up</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="background:#E9EEF3;border-radius:14px;width:56px;padding:8px 0;text-align:center;flex:none"><div style="font-size:12px;font-weight:700;color:#C70E5D">DEC</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800;line-height:1.1">13</div></div>
+<div><div style="font-weight:600;font-size:16px">Annual Retreat planning call</div><div style="font-size:14px;color:#4A5878">Online · 18 going</div></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="background:#E9EEF3;border-radius:14px;width:56px;padding:8px 0;text-align:center;flex:none"><div style="font-size:12px;font-weight:700;color:#C70E5D">DEC</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800;line-height:1.1">20</div></div>
+<div><div style="font-weight:600;font-size:16px">December General Meeting</div><div style="font-size:14px;color:#4A5878">Abuja · 24 going</div></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="background:#E9EEF3;border-radius:14px;width:56px;padding:8px 0;text-align:center;flex:none"><div style="font-size:12px;font-weight:700;color:#C70E5D">JAN</div><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800;line-height:1.1">10</div></div>
+<div><div style="font-weight:600;font-size:16px">Each One, Read One: cohort 3 kick-off</div><div style="font-size:14px;color:#4A5878">Apo-Dutse Primary LEA School</div></div>
+</div>
+<a href="Events.dc.html" style="font-weight:700;margin-top:auto">All events</a>
+</section>
+
+<section style="grid-column:span 2;background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:26px;font-weight:800">My projects</h2><a href="Projects.dc.html" style="font-weight:700">Project board</a></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<a href="ProjectDetail.dc.html" style="border:1px solid #C9D3E0;border-radius:16px;overflow:hidden;color:#0A1A4A;display:flex;flex-direction:column">
+<img src="/_blob/cf434ecaeeee817bf766e5358dfe4e8b" alt="Each One, Read One reading session" style="width:100%;height:120px;object-fit:cover;display:block">
+<div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<span style="align-self:flex-start;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px">On track</span>
+<span style="font-weight:700;font-size:17px">Each One, Read One</span>
+<div style="height:8px;border-radius:999px;background:#E1E7EF"><div style="width:72%;height:8px;border-radius:999px;background:#155597"></div></div>
+<span style="font-size:14px;color:#4A5878">72% of milestones · next: cohort 3 kick-off</span>
+</div>
+</a>
+<a href="ProjectDetail.dc.html" style="border:1px solid #C9D3E0;border-radius:16px;overflow:hidden;color:#0A1A4A;display:flex;flex-direction:column">
+<div style="height:120px;background:#0A1A4A;color:#fff;display:flex;align-items:flex-end;padding:16px;box-sizing:border-box"><span style="font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:'wdth' 85;font-size:28px;font-weight:800">AGS website relaunch</span></div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<span style="align-self:flex-start;background:#FCE4EE;color:#A30D4C;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px">Behind</span>
+<span style="font-weight:700;font-size:17px">Technology and Web</span>
+<div style="height:8px;border-radius:999px;background:#E1E7EF"><div style="width:40%;height:8px;border-radius:999px;background:#C70E5D"></div></div>
+<span style="font-size:14px;color:#4A5878">40% of milestones · content from 3 teams outstanding</span>
+</div>
+</a>
+</div>
+</section>
+
+<section style="background:#C70E5D;color:#fff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="font-size:26px;font-weight:800">Hub activity</h2>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45">
+<div><strong>Saraya Yaduma</strong> logged 32 hours on Project Safe Spaces</div>
+<div><strong>Solape Sonuga</strong> approved the 2027 events calendar</div>
+<div><strong>Nelson Akpofe</strong> uploaded the Q4 impact report</div>
+<div><strong>Onyinye Okoli</strong> added 3 new applicants</div>
+</div>
+<a href="Impact.dc.html" style="color:#fff;font-weight:700;margin-top:auto;text-decoration:underline">See impact</a>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

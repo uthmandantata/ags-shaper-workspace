@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EEF3}
+h1,h2,h3{font-family:'Bricolage Grotesque','Arial Narrow',sans-serif;font-variation-settings:'wdth' 85;letter-spacing:-0.02em;margin:0}
+a{color:#155597;text-decoration:none}a:hover{color:#0A1A4A;text-decoration:underline}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;background:#fff;border:1px solid #C9D3E0;border-radius:20px;font-size:15px}
+.t th{text-align:left;font-size:13px;font-weight:600;color:#4A5878;padding:14px 16px;border-bottom:1px solid #C9D3E0;background:#F6F8FB}
+.t td{padding:14px 16px;border-bottom:1px solid #E1E7EF;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+
+</style>
+</helmet>
+<div style="width:100%;min-height:1460px;display:flex;flex-wrap:wrap;background:#E9EEF3;color:#0A1A4A;font-family:'Instrument Sans',system-ui,sans-serif">
+<div style="flex:1 1 240px;background:#fff;border-right:1px solid #C9D3E0"><dc-import name="Sidebar" active="projects" hint-size="100%,760px"></dc-import></div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px;max-width:720px">
+<span style="font-size:15px;color:#4A5878">Projects</span>
+<h1 style="font-size:48px;font-weight:800;line-height:1">Project board</h1>
+<p style="margin:4px 0 0;font-size:17px;line-height:1.5;color:#3C4C75">Every project from idea to report. Each card shows its owner, status and next step, so stalled work is visible within a week.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 20px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">Templates</button><button type="button" style="background:#C70E5D;color:#fff;border:0;border-radius:999px;padding:0 22px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">New project</button></div>
+</header>
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><div role="group" aria-label="Filter" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" style="background:#0A1A4A;color:#fff;border:1px solid #0A1A4A;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">All areas</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Education</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Civic</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Health</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Climate</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Safety</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Skills</button></div><div role="group" aria-label="Filter" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" style="background:#0A1A4A;color:#fff;border:1px solid #0A1A4A;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Board</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">List</button><button type="button" style="background:#fff;color:#0A1A4A;border:1px solid #B9C6D8;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Timeline</button></div></div>
+<div style="overflow-x:auto;padding-bottom:6px"><div style="display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:16px;min-width:1240px"><div style="background:#DDE4EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><h2 style="font-size:20px;font-weight:800">Ideas</h2><span style="font-size:14px;font-weight:700;color:#3C4C75">2</span></div><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Health</span><span style="display:inline-block;background:#E9EEF3;color:#3C4C75;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Idea</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Clean water point for Mpape</span>
+
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: vote at General Meeting</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><span>[Proposer]</span></div>
+</a><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Civic</span><span style="display:inline-block;background:#E9EEF3;color:#3C4C75;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Idea</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Youth budget hackathon</span>
+
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: find a partner</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><span>[Proposer]</span></div>
+</a><button type="button" style="border:1px dashed #8C9BB5;background:transparent;border-radius:14px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#2B3B66;cursor:pointer">Add project</button></div><div style="background:#DDE4EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><h2 style="font-size:20px;font-weight:800">Planning</h2><span style="font-size:14px;font-weight:700;color:#3C4C75">1</span></div><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Hub</span><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">On track</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Annual Retreat 2026</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:30%;height:6px;border-radius:999px;background:#155597"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: book venue</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/714ed41a44d5a3e490dc674418035ac5" alt="Solape Sonuga" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Solape Sonuga</span></div>
+</a><button type="button" style="border:1px dashed #8C9BB5;background:transparent;border-radius:14px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#2B3B66;cursor:pointer">Add project</button></div><div style="background:#DDE4EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><h2 style="font-size:20px;font-weight:800">Active</h2><span style="font-size:14px;font-weight:700;color:#3C4C75">4</span></div><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Education</span><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">On track</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Each One, Read One</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:72%;height:6px;border-radius:999px;background:#155597"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: cohort 3 kick-off, 10 Jan</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/714ed41a44d5a3e490dc674418035ac5" alt="Solape Sonuga" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Solape Sonuga</span></div>
+</a><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Climate</span><span style="display:inline-block;background:#FCE4EE;color:#A30D4C;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Behind</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Recycle for Education</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:55%;height:6px;border-radius:999px;background:#C70E5D"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: post an update</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/8abc7a57c88ea92ba3a5ff93b82a6982" alt="Ifechi Anikwe" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Ifechi Anikwe</span></div>
+</a><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Civic</span><span style="display:inline-block;background:#DDF3E6;color:#0E6B3A;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">On track</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Shaping Politics Project</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:60%;height:6px;border-radius:999px;background:#155597"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: edit episode 4</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/8a4e00814114bceeebdd4c7c4d322141" alt="Saraya Yaduma" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Saraya Yaduma</span></div>
+</a><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Technology</span><span style="display:inline-block;background:#FCE4EE;color:#A30D4C;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Behind</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">AGS website relaunch</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:40%;height:6px;border-radius:999px;background:#C70E5D"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: content from 3 teams</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/a17121dfc15af2b8fc55a7bfb196ce6e" alt="Uthman Dantata" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Uthman Dantata</span></div>
+</a><button type="button" style="border:1px dashed #8C9BB5;background:transparent;border-radius:14px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#2B3B66;cursor:pointer">Add project</button></div><div style="background:#DDE4EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><h2 style="font-size:20px;font-weight:800">Reporting</h2><span style="font-size:14px;font-weight:700;color:#3C4C75">1</span></div><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Safety</span><span style="display:inline-block;background:#FDF0D5;color:#7A4E00;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Report due</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Project Safe Spaces</span>
+<div style="height:6px;border-radius:999px;background:#E1E7EF"><div style="width:90%;height:6px;border-radius:999px;background:#155597"></div></div>
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: final report, 19 Dec</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/9f6c55b4fa1a4ae94c706175328526bf" alt="Nelson Akpofe" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Nelson Akpofe</span></div>
+</a><button type="button" style="border:1px dashed #8C9BB5;background:transparent;border-radius:14px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#2B3B66;cursor:pointer">Add project</button></div><div style="background:#DDE4EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><h2 style="font-size:20px;font-weight:800">Completed</h2><span style="font-size:14px;font-weight:700;color:#3C4C75">2</span></div><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Health</span><span style="display:inline-block;background:#DCE8F7;color:#124A85;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Done</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Shaping Health: Blood Drive</span>
+
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: report filed</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/8a4e00814114bceeebdd4c7c4d322141" alt="Saraya Yaduma" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Saraya Yaduma</span></div>
+</a><a href="ProjectDetail.dc.html" style="background:#fff;border:1px solid #C9D3E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;color:#0A1A4A">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:13px;color:#4A5878;font-weight:600">Skills</span><span style="display:inline-block;background:#DCE8F7;color:#124A85;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap">Done</span></div>
+<span style="font-weight:700;font-size:17px;line-height:1.25">Future Professionals Initiative</span>
+
+<span style="font-size:14px;color:#3C4C75;line-height:1.4">Next: report filed</span>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4A5878"><img src="/_blob/eb58c45be2b3f8d958053425d4295c47" alt="Titilayo Olaniyan" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none"><span>Titilayo Olaniyan</span></div>
+</a><button type="button" style="border:1px dashed #8C9BB5;background:transparent;border-radius:14px;min-height:44px;font:inherit;font-size:15px;font-weight:600;color:#2B3B66;cursor:pointer">Add project</button></div></div></div>
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px"><h2 style="font-size:26px;font-weight:800">Weekly digest</h2><span style="font-size:14px;color:#4A5878">Sent to all Shapers every Monday, 8:00</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#E9EEF3;border-radius:14px;padding:16px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:800">6</div><div style="font-size:14px;color:#3C4C75">updates posted last week</div></div>
+<div style="background:#FCE4EE;border-radius:14px;padding:16px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:800;color:#A30D4C">2</div><div style="font-size:14px;color:#3C4C75">projects with no update for 14+ days</div></div>
+<div style="background:#E9EEF3;border-radius:14px;padding:16px"><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:800">3</div><div style="font-size:14px;color:#3C4C75">milestones due this week</div></div>
+</div></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height":1460}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

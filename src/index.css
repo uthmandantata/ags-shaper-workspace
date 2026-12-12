@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Design tokens from design/README.md */
+@theme {
+  --color-page: #e9eef3;
+  --color-navy: #0a1a4a;
+  --color-blue: #155597;
+  --color-magenta: #c70e5d;
+  --color-line: #c9d3e0;
+  --color-muted: #4a5878;
+  --color-nav: #2b3b66;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+
+  --radius-card: 20px;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-navy font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-heading);
+    font-variation-settings: "wdth" 85;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* The data table style shared by the list screens (design/Members.dc.html, design/Access.dc.html) */
+@layer components {
+  .data-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: clip;
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    font-size: 15px;
+  }
+  .data-table thead th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted);
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-line);
+    background: #f6f8fb;
+  }
+  .data-table tbody th,
+  .data-table td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e1e7ef;
+    vertical-align: middle;
+  }
+  .data-table tbody th {
+    font-weight: 600;
+  }
+  .data-table tbody tr:last-child th,
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}

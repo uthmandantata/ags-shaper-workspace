@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ballot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EEF3}
+h1,h2,h3{font-family:'Bricolage Grotesque','Arial Narrow',sans-serif;font-variation-settings:'wdth' 85;letter-spacing:-0.02em;margin:0}
+a{color:#155597;text-decoration:none}a:hover{color:#0A1A4A;text-decoration:underline}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;background:#fff;border:1px solid #C9D3E0;border-radius:20px;font-size:15px}
+.t th{text-align:left;font-size:13px;font-weight:600;color:#4A5878;padding:14px 16px;border-bottom:1px solid #C9D3E0;background:#F6F8FB}
+.t td{padding:14px 16px;border-bottom:1px solid #E1E7EF;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+
+</style>
+</helmet>
+<div style="width:100%;min-height:1300px;display:flex;flex-wrap:wrap;background:#E9EEF3;color:#0A1A4A;font-family:'Instrument Sans',system-ui,sans-serif">
+<div style="flex:1 1 240px;background:#fff;border-right:1px solid #C9D3E0"><dc-import name="Sidebar" active="elections" hint-size="100%,760px"></dc-import></div>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-direction:column;gap:6px;max-width:760px"><span style="font-size:15px;color:#4A5878">Elections · Voting closes today at 6:00 PM</span><h1 style="font-size:48px;font-weight:800;line-height:1">Your ballot</h1><p style="margin:4px 0 0;font-size:17px;line-height:1.5;color:#3C4C75">Your vote is secret. The system records that you voted, but not who you chose.</p></header>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<div style="grid-column:span 2;display:flex;flex-direction:column;gap:16px">
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:26px;font-weight:800">Curator</h2><span style="font-size:14px;color:#4A5878">Choose one</span></div><label style="display:flex;align-items:center;gap:14px;border:1px solid #C9D3E0;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="cur"  style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">A</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate A]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label><label style="display:flex;align-items:center;gap:14px;border:2px solid #0A1A4A;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="cur" checked style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">B</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate B]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label><label style="display:flex;align-items:center;gap:14px;border:1px solid #C9D3E0;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="cur"  style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">C</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate C]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label></section>
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:26px;font-weight:800">Vice Curator</h2><span style="font-size:14px;color:#4A5878">Choose one</span></div><label style="display:flex;align-items:center;gap:14px;border:1px solid #C9D3E0;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="vice"  style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">A</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate A]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label><label style="display:flex;align-items:center;gap:14px;border:1px solid #C9D3E0;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="vice"  style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">B</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate B]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label></section>
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:26px;font-weight:800">Hub Secretary</h2><span style="font-size:14px;color:#4A5878">Choose one</span></div><label style="display:flex;align-items:center;gap:14px;border:2px solid #0A1A4A;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="sec" checked style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">A</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate A]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label><label style="display:flex;align-items:center;gap:14px;border:1px solid #C9D3E0;border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;min-height:44px"><input type="radio" name="sec"  style="width:22px;height:22px;accent-color:#0A1A4A"><span aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#DCE8F7;color:#124A85;font-weight:700;display:flex;align-items:center;justify-content:center">B</span><span style="flex:1;font-weight:600;font-size:16px">[Candidate B]</span><a href="Candidate.dc.html" style="font-size:14px;font-weight:600">Campaign page</a></label></section>
+</div>
+<section style="background:#fff;border:1px solid #C9D3E0;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;align-self:flex-start">
+<h2 style="font-size:26px;font-weight:800">Review</h2>
+<div style="display:flex;flex-direction:column;gap:10px;font-size:15px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span>Curator</span><strong>[Candidate B]</strong></div>
+<div style="display:flex;justify-content:space-between;gap:8px"><span>Vice Curator</span><span style="color:#A30D4C;font-weight:600">Not chosen</span></div>
+<div style="display:flex;justify-content:space-between;gap:8px"><span>Hub Secretary</span><strong>[Candidate A]</strong></div>
+<div style="display:flex;justify-content:space-between;gap:8px"><span>Lead, Finance</span><span style="color:#4A5878">Unopposed</span></div>
+</div>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3C4C75">You can leave a position blank. Once you submit, you cannot change your vote.</p>
+<button type="button" style="background:#C70E5D;color:#fff;border:0;border-radius:999px;padding:0 22px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer">Submit my vote</button>
+<div style="background:#E9EEF3;border-radius:14px;padding:14px;font-size:14px;line-height:1.5;color:#2B3B66">After you submit you get a receipt code, for example <strong>K7-2Q9-XM</strong>. When results open, you can use it to check your ballot was counted, without anyone else learning your choices.</div>
+</section></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

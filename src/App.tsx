@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { AuthProvider, useMe } from './auth/AuthProvider'
+import RequireAuth from './auth/RequireAuth'
+import AppShell from './components/AppShell'
+import { canSeeNav } from './lib/access'
+import { navItems } from './nav'
+import Home from './pages/home/Home'
+import Impact from './pages/Impact'
+import Members from './pages/Members'
+import ProjectBoard from './pages/projects/ProjectBoard'
+import ProjectDetail from './pages/projects/ProjectDetail'
+import NotFound from './pages/NotFound'
+import PlaceholderPage from './pages/PlaceholderPage'
+import Login from './pages/auth/Login'
+import ResetPassword from './pages/auth/ResetPassword'
+
+/** Pages someone's roles don't cover show a short notice instead (the database refuses the data anyway) */
+function RequireNav({ id, children }: { id: string; children: ReactNode }) {
+  const me = useMe()
+  if (canSeeNav(me, id)) return children
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-4xl leading-none sm:text-5xl">Not part of your view</h1>
+      <p className="text-[15px] text-muted">Your roles don’t include this page. Ask a super admin if you think they should.</p>
+    </div>
+  )
+}
+
+const built: Record<string, ReactNode> = {
+  home: <Home />,
+  members: <Members />,
+  projects: <ProjectBoard />,
+  impact: <Impact />,
+}
+
+const router = createBrowserRouter([
+  { path: '/login', element: <Login /> },
+  { path: '/reset-password', element: <ResetPassword /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        path: '/',
+        element: <AppShell />,
+        children: [
+          ...navItems.map((item) => {
+            const element = <RequireNav id={item.id}>{built[item.id] ?? <PlaceholderPage item={item} />}</RequireNav>
+            return item.path === '/' ? { index: true, element } : { path: item.path.slice(1), element }
+          }),
+          {
+            path: 'projects/:id',
+            element: (
+              <RequireNav id="projects">
+                <ProjectDetail />
+              </RequireNav>
+            ),
+          },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
+    ],
+  },
+])
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  )
+}

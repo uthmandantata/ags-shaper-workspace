@@ -1,0 +1,109 @@
+# AGS Shaper Workspace
+
+Members-only workspace for the **Abuja Global Shapers hub**: 35 members across 19 committees.
+It covers members, leadership handover, projects, recruitment, events, meetings, impact, the knowledge base,
+website resources, partners, and roles & access.
+
+## Ground rules
+- **Keep everything for this project on the D: drive, never C:.** That covers code, caches, temp files, tools and
+  downloads. The npm cache is `D:\dev-cache\npm`.
+- The approved screens live in `design/*.dc.html`, with images in `design/assets/`. Read `design/README.md` first.
+  Build to match these screens. Don't invent new layouts.
+
+## Stack
+- Vite + React + TypeScript + Tailwind CSS + React Router
+- Supabase for the database, login and file storage (migrations 001-006 are live; the app uses the anon key only)
+- Deployed on Vercel
+
+## Design tokens (from design/README.md)
+| Token | Value |
+|---|---|
+| Background | `#E9EEF3` |
+| Navy (primary text, active nav) | `#0A1A4A` |
+| Blue | `#155597` |
+| Magenta (main actions, badges) | `#C70E5D` |
+| Borders | `#C9D3E0` |
+| Muted text | `#4A5878` |
+
+- Headings: **Bricolage Grotesque**, width 85, weight 800 (`font-variation-settings: 'wdth' 85`).
+- Body: **Instrument Sans**.
+- Cards: white, 1px `#C9D3E0` border, 20px radius. Buttons: pill shaped, 44px tall.
+- These are set up as Tailwind theme tokens in `src/index.css` (`bg-page`, `text-navy`, `bg-magenta`, `border-line`,
+  `text-muted`, `font-heading`, `rounded-card`, and so on). Use the tokens, not raw hex values.
+
+## Roles (see design/Access.dc.html)
+- **Super admin** (3): everything, including assigning roles, settings, deleting for good, exporting data and the access log.
+  The one exception is election data, which they cannot see (see the Elections module below).
+- **Admin** (3): add, update and delete across the workspace. Cannot change roles or settings, or delete for good.
+- **Committee roles**: Communications, Secretariat, Impact Office, Finance, Recruitment, Grants & Partnerships,
+  Legal and Elections. Each has its own rights per area (see the permissions table).
+- **Committee leads** (lead or co-lead of any of the 19 committees): add, update and delete their committee's items.
+- **Shaper** (all 35 members): view, and edit their own items.
+- **Alumni**: read only. They never see contact details.
+
+Access adds up: a person gets the combined rights of every role they hold, for the current hub year only.
+Leadership rights end automatically at handover. Deleted items go to the trash for 30 days.
+
+## Elections module (build after launch)
+Designs: `design/Elections.dc.html` (timeline, positions, live turnout, who sees what, rules),
+`design/Candidate.dc.html` (campaign page), `design/Ballot.dc.html` (ballot and review), and
+`design/Results.dc.html` (turnout during voting, results after close).
+**Do not build any election screens or menu items yet.** When we design the database, include the election tables
+below so the module can be added later without a schema rework.
+
+Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM) → Results, which open the moment voting closes.
+
+### Rules
+- **The Elections Chair owns elections.** They run nominations, campaign pages, the timeline, the eligibility list and
+  reminders. Candidates cannot change any election setting. An independent observer (an alum or a member of another hub)
+  checks the setup and confirms the count.
+- **Super admins have no access to election data from nominations to results.** This overrides the usual
+  "super admin can do everything" rule. Enforce it in RLS, not just in the UI. Note that the Supabase service role key and
+  database owner get around RLS, so they must never be used to read election tables.
+- **Secret ballot.** Store "who has voted" (`election_voters`) and "the ballots" (`election_ballots`) in separate tables
+  with **no link between them**: no voter id, no foreign key, and no shared or sequential ids on ballots. Avoid exact
+  timestamps that could be matched against the voters table. Write both rows in one transaction through a single database
+  function. Each voter gets a **receipt code** (for example `K7-2Q9-XM`), shown once at submit. Only its hash is stored
+  with the ballot, so the voter can later check their ballot was counted without anyone learning their choices.
+- **One vote per position**, positions can be left blank, and **a vote cannot be changed once cast**.
+- **During voting, show live turnout only** (for example "24 of 35 Shapers have voted"). Vote counts stay **sealed for
+  everyone**, including the Elections Chair and admins, until voting closes. Results then open for everyone at the same time.
+  Only the Elections Chair sees who hasn't voted (names only, never choices), so they can send reminders.
+- **Every candidate gets the same campaign page template**: photo, name, current role, Shaper since, a one-sentence
+  pitch (20 words or fewer), "Why I'm running" (up to 250 words), track record (3 items), three priorities, an optional
+  video of up to 60 seconds, and questions from Shapers. The Elections Chair approves each page and **publishes all of
+  them together**.
+- **Only current Shapers can vote.** Alumni and applicants cannot. **The eligibility list freezes when nominations close.**
+  Store it as a snapshot, so later changes to membership don't affect it.
+- Ties go to a run-off within 3 days. *(The design marks this as "confirm against the hub's election rules".)*
+- Results are certified by the independent observer and the Elections Chair, and can be downloaded as a PDF.
+
+### Tables to include in the database design
+- `elections`: year, status (nominations / campaign / voting / closed / certified), the dates for each step, chair, observer
+- `election_positions`: the positions on the ballot (Curator, Vice Curator, Hub Secretary, Lead, Finance...)
+- `election_candidates`: candidate per position, plus the campaign page fields and approval status
+- `election_questions`: questions from Shapers and the candidates' answers
+- `election_eligible_voters`: the frozen eligibility snapshot
+- `election_voters`: who has voted (election, member, voted). **No link to ballots.**
+- `election_ballots`: ballot id (random), election, receipt code hash. **No voter column.**
+- `election_ballot_choices`: ballot, position, candidate (or blank)
+- `election_certifications`: who confirmed the count, and when
+
+## Project layout
+- `src/auth/AuthProvider.tsx`: session, the signed-in person's profile, workspace role and committee roles (`useAuth`, `useMe`)
+- `src/auth/RequireAuth.tsx`: every workspace page needs login; signed-out people go to `/login`
+- `src/lib/access.ts`: role helpers and `canSeeNav()`, which decides the menu per role. Keep it in step with the RLS
+  in `supabase/migrations/002-003`; the database is what actually enforces access.
+- `src/components/Sidebar.tsx`: the shared side menu (design/Sidebar.dc.html)
+- `src/components/AppShell.tsx`: sidebar plus main content area
+- `src/components/ui.tsx`: Card, Button, Pill, Avatar, Modal, Field and other shared pieces in the design style
+- `src/nav.ts`: menu items (label, path, icon)
+- `src/pages/auth/`: sign in, forgot password, reset password
+- `src/pages/home/`: `AdminHome` (design/Main.dc.html) for admins and super admins, `MemberHome` (design/MemberHome.dc.html) for everyone else
+- `src/pages/Members.tsx`: design/Members.dc.html
+- `src/pages/projects/`: `ProjectBoard` (design/Projects.dc.html), `ProjectDetail` at `/projects/:id`
+  (design/ProjectDetail.dc.html), plus the shared project and impact forms
+- `src/pages/Impact.tsx`: design/Impact.dc.html
+- `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
+  `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.
+- Other menu pages still use `src/pages/PlaceholderPage.tsx`

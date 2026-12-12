@@ -1,0 +1,157 @@
+# Supabase database
+
+Paste each file from `migrations/` into the Supabase SQL editor **in number order**, one at a time, and run it.
+Don't skip a file or change the order: each one builds on the files before it.
+
+| File | What it does | Status |
+|---|---|---|
+| `001_core.sql` | People (profiles), their contact details, the 19 committees, committee memberships for each hub year, and each person's workspace role (super admin, admin, Shaper, alumni). When someone signs up and confirms their email, they're linked to the profile with the same email. If there's no match, they get a profile with **no access** until a super admin gives them a role. Logins that already exist when 001 runs (for example after `reset_all.sql`) are linked the same way. | Tested locally |
+| `002_access.sql` | The permissions table from `design/Access.dc.html` and the rules for who can see and change what. Covers the trash (deleting moves items there; only super admins delete for good) and the rule that a new super admin needs approval from both the Curator and the Technology lead. | Tested locally |
+| `003_modules.sql` | Projects, tasks, impact and volunteer hours, events (RSVPs, check-in codes, attendance), meetings (agenda, decisions register, action items), knowledge base, website resources, partners, leadership handover and hub accounts, recruitment (blind review), onboarding, money requests and the access log. | Tested locally |
+| `004_elections.sql` | Elections with a secret ballot. Tables and rules only; no screens until after launch. | Tested locally |
+| `005_storage.sql` | File storage buckets (photos, knowledge, resources, evidence, applications, elections) and who can read or upload in each. | Tested locally |
+| `006_seed_demo.sql` | Demo data: all 35 members and their 50 committee roles from `design/members.md`, with made-up `@demo.invalid` emails, plus the projects, meetings, events, partners, resources and handover notes shown in the designs. **Optional, for development only.** Remove it with `remove_demo_data.sql` before the real member list goes in. | Tested locally |
+
+"Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (228 checks). Nothing has been run against
+the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
+database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
+
+`npm run test:db` also lints every function body (any table name without `public.` fails, which catches a stray
+word or a comment that lost its `--` even on a line no test runs) and tests the two files in `patches/`.
+
+## When the live database doesn't match the files
+
+`patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
+create, and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+`patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
+files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
+Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
+do).
+
+The live project hit `relation "the" does not exist` when running 006. The files don't contain that, so the live
+functions came from a different copy of a migration, such as an older saved snippet in the SQL editor. Run the
+check, then the fix, then the check again.
+
+`patches/check_triggers.sql` (read-only) does the same for triggers. It covers every trigger on the 27 tables that
+006 writes to, directly or through a trigger, and marks any that aren't in the files, such as a Database Webhook. It
+also lists event triggers and rewrite rules on those tables.
+
+## Running the demo data in parts
+
+`seed_parts/` holds 006 split into 11 files, one section each: `006a_helper_check.sql` (creates only the
+`pg_temp.demo()` helper), then `006b_members.sql` to `006k_access_log_cleanup.sql`. Each part creates its own helper
+and copies its section from 006 exactly. Run them in order, one at a time. A part that fails saves nothing, so run it
+again once the problem is fixed. Don't rerun a part that has already worked. After changing 006, run
+`node supabase/tests/build_seed_parts.mjs` (the tests fail until you do).
+
+### If 006i (handover) fails
+
+1. Run `patches/check_006i.sql`. It saves nothing: it runs the five statements of 006i, undoes them, and shows
+   which one failed with the full error, **including the CONTEXT** (which function and line raised it), which the SQL
+   editor doesn't show. It also lists any column, default, constraint, trigger, policy, rule or view on the six
+   tables 006i touches that doesn't match 001-005, and any function in **any** schema that uses "the" as a table
+   name (`check_functions.sql` only looks at `public`).
+2. Or run `seed_parts/006i/006i1_...` to `006i5_...` instead of 006i, one at a time, in order. Each is saved once it
+   works, so after using them don't run 006i itself; go on to 006j.
+
+Both are generated by `node supabase/tests/build_006i.mjs` (the tests fail until you rerun it after changing 001-006).
+
+## Starting again from scratch
+
+`reset_all.sql` removes everything 001 to 006 created, so you can run 001 again on a clean database.
+**It deletes every table in the public schema with all its data, and there is no undo.**
+
+1. Take a backup if anything in the database matters.
+2. Empty the six buckets in the dashboard: **Storage → photos / knowledge / resources / evidence / applications /
+   elections → Empty bucket**. The script stops without changing anything if any of them still has files, because
+   deleting file records in SQL would leave the files themselves behind in storage.
+3. Paste `reset_all.sql` into the SQL editor and run it.
+4. Run 001 to 006 again, in order.
+5. Make your own account super admin again (below). Logins are kept, and 001 links each confirmed login to a new
+   profile with no access.
+
+It keeps logins, the public schema and its grants, extensions, and everything in Supabase's own schemas. It removes
+the 005 storage rules and buckets and the sign-up trigger on `auth.users`. If you scheduled the nightly `empty-trash`
+job, leave it alone: it works again once 003 is back.
+
+The 19 committees in `001_core.sql` are the ones listed in `design/members.md`, in the same order.
+
+## Making your own account super admin
+
+1. Sign up in the app (or in Supabase: **Authentication → Users → Add user**) and confirm your email.
+2. In the SQL editor, run this with your own email:
+
+   ```sql
+   update public.profiles
+   set workspace_role = 'super_admin'
+   where user_id = (select id from auth.users where email = 'you@example.com');
+   ```
+
+This works from the SQL editor because it runs with full database rights. Inside the app, a new super admin needs
+approval from both the Curator and the Technology lead.
+
+## Keep the service role key secret
+
+The app only uses the **anon** key, which is safe in the browser because the rules above decide what each person sees.
+The **service role** key gets around every rule, so never put it in the app or in `.env.local`.
+**Never read the election tables with the service role key or from the SQL editor**: both get around the secret
+ballot rules.
+
+## Decisions from the hub
+
+Where the permissions table and the "rules that protect people" box on `design/Access.dc.html` disagree, the box wins.
+"The Curator" below means the Curator alone (lead of Curatorship), not the Vice Curator.
+
+- **Applicant details and scores**: only the Recruitment committee and the Curator. Other super admins and admins
+  (including the Vice Curator) see pipeline numbers only, through `recruitment_counts()`. Reviewers see just the
+  applicants assigned to them, without names. (`is_recruiter()` in `003_modules.sql`)
+- **CVs and other attachments**: hidden during blind review. A reviewer can open an applicant's attachments, and see
+  their name and contact details, only once the applicant moves to the interview stage. Attachments are stored with the
+  applicant's name in `applicant_identities` for this reason, and `005_storage.sql` applies the same rule to the files.
+- **Money requests**: Finance, the Curator and super admins see all requests. Everyone else, admins included, sees only
+  their own. (`can_see_all_money()` in `003_modules.sql`)
+- **Elections**: the Elections Chair and the independent observer can never be super admins. The database refuses to
+  make a super admin the Chair or observer, and refuses to make the Chair or observer of a running election a super
+  admin. Super admins get exactly the Shaper view (vote, turnout, published pages, results after close) and never the
+  Chair's view.
+
+## Other choices made where the designs leave room
+
+Each of these is a small change if the hub wants it the other way.
+
+- **Partners**: a partner's relationship owner can update it and log contacts even if their role only gives "view".
+- **Admins can publish** every kind of website resource and can show events on the website ("Approve uploads and
+  website changes" on the access page). The per-type table only lists admins for annual reports.
+- **Editing a live website resource** without publish rights sends it back to "awaiting approval", which takes it off
+  the public Resources page until someone approves it.
+- **Elections**: there is an extra `draft` status before nominations so the Chair can set things up. "Close voting
+  early" only works once every eligible Shaper has voted, so the Chair can't cut voting short. A receipt code shows
+  only *that* a ballot was counted, not what was on it, so nobody can use it to prove how they voted.
+- **Handover roles**: "Impact Officer" is matched to the Impact Office member with that title (Saraya Yaduma in
+  `members.md`), and "Lead, Impact Office" to the committee's lead.
+
+## Secret ballot: what protects it
+
+- "Who voted" and "the ballots" share no column, key or timestamp, and nobody can read either table directly. Turnout,
+  the non-voter list (Elections Chair only, during voting), results (only after close) and receipt checks all go
+  through database functions.
+- During voting, someone with full database access could still match a ballot to its voter by internal transaction
+  ids. When voting closes, every ballot is copied in random order under a new random id, which removes that link (the
+  tests check this). Until then, nobody should touch the database directly, which is the rule above.
+
+## Public website
+
+The public site reads two things with the anon key: live website resources and events marked "show on the public
+website". It must name the columns it needs (`select=id,title,...`), because the anon key can only read the public
+columns. `select=*` will be refused.
+
+## Things to set up in the Supabase dashboard
+
+- **Empty the trash every night** (optional): turn on the `pg_cron` extension, then run
+  `select cron.schedule('empty-trash', '0 3 * * *', $$select public.empty_trash()$$);`
+  Without it, super admins can empty the trash from the app.
+- **Spam on the application form**: anyone can call `submit_application()` and upload to the `applications` bucket
+  while an intake is open (10 MB per file, PDF or Word only). Add a captcha before launch.
+- **Check the anon upload** in the real project: the application form's file upload is allowed by the rules, but
+  confirm it works through the Supabase storage API (anon users can't read files back, by design).
