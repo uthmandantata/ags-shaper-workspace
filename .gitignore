@@ -37,6 +37,9 @@ supabase/.temp
 supabase/.branches
 .claude/settings.local.json
 
+# Loose notes that may hold passwords or keys
+New Text Document*.txt
+
 # Raw copy of the design download (design/ holds the same screens)
 ags-design/
 ags-design.zip
