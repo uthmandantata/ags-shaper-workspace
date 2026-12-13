@@ -23,6 +23,9 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import Login from './pages/auth/Login'
 import ResetPassword from './pages/auth/ResetPassword'
 import Apply from './pages/apply/Apply'
+import Access from './pages/access/Access'
+import ShaperPreview from './pages/access/ShaperPreview'
+import MemberHome from './pages/home/MemberHome'
 
 /** Pages someone's roles don't cover show a short notice instead (the database refuses the data anyway) */
 function RequireNav({ id, children }: { id: string; children: ReactNode }) {
@@ -48,6 +51,7 @@ const built: Record<string, ReactNode> = {
   website: <Website />,
   partners: <Partners />,
   recruitment: <Recruitment />,
+  access: <Access />,
 }
 
 const router = createBrowserRouter([
@@ -84,6 +88,16 @@ const router = createBrowserRouter([
           },
           { path: '*', element: <NotFound /> },
         ],
+      },
+      // "View as a Shaper" on Roles & access: the Shaper home and menu, still signed in as yourself
+      {
+        path: '/access/view-as-shaper',
+        element: (
+          <RequireNav id="access">
+            <ShaperPreview />
+          </RequireNav>
+        ),
+        children: [{ index: true, element: <MemberHome /> }],
       },
     ],
   },

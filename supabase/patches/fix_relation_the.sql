@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007-014 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-016 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 123 functions in 001-005 and 007-014 it compares this database's
+-- For each of the 129 functions in 001-005 and 007-016 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007-014 give it.
+-- gets the same rights 001-005 and 007-016 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -25,6 +25,34 @@ declare
   v_src text;
 begin
   for f in select * from (values
+    ('public.access_log_search(text,bigint,integer)', 'a94e649d5bd6926859ddf3d5e3c59269', false, true,
+$def$CREATE OR REPLACE FUNCTION public.access_log_search(p_query text DEFAULT NULL::text, p_before bigint DEFAULT NULL::bigint, p_limit integer DEFAULT 50)
+ RETURNS TABLE(id bigint, at timestamp with time zone, action text, details text, actor_name text, subject_name text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_q text := lower(nullif(btrim(coalesce(p_query, '')), ''));
+begin
+  if not public.is_super_admin() then
+    raise exception 'Only super admins see the access log.' using errcode = '42501';
+  end if;
+  return query
+    select l.id, l.at, l.action, l.details, a.full_name, s.full_name
+    from public.access_log l
+    left join public.profiles a on a.id = l.actor_id
+    left join public.profiles s on s.id = l.subject_id
+    where (p_before is null or l.id < p_before)
+      and (v_q is null
+           or position(v_q in lower(l.details)) > 0
+           or position(v_q in lower(replace(l.action, '_', ' '))) > 0
+           or position(v_q in lower(coalesce(a.full_name, ''))) > 0
+           or position(v_q in lower(coalesce(s.full_name, ''))) > 0)
+    order by l.id desc
+    limit least(greatest(coalesce(p_limit, 50), 1), 200);
+end;
+$function$$def$),
     ('public.admit_applicant(uuid)', '7a42b3676f2455298d8097fd3068257d', false, true,
 $def$CREATE OR REPLACE FUNCTION public.admit_applicant(p_applicant uuid)
  RETURNS uuid
@@ -167,7 +195,7 @@ AS $function$
   order by o desc, i.opens_on
   limit 1;
 $function$$def$),
-    ('public.approve_super_admin(uuid)', '83ce522d776b02683b62cb58691ca240', false, true,
+    ('public.approve_super_admin(uuid)', 'e7a199118b3a67b8c268c75837aa78b5', false, true,
 $def$CREATE OR REPLACE FUNCTION public.approve_super_admin(p_request uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -183,6 +211,13 @@ begin
   select * into v_req from public.super_admin_requests where id = p_request for update;
   if v_req.id is null or v_req.status <> 'pending' then
     raise exception 'This request is not pending.';
+  end if;
+  if v_req.target_profile_id = v_me then
+    raise exception 'Nobody approves their own request to become a super admin.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.profiles where id = v_req.target_profile_id and deleted_at is null
+                 and workspace_role in ('admin', 'shaper')) then
+    raise exception 'This person is no longer a current Shaper or admin. Reject the request instead.';
   end if;
 
   if v_is_curator and v_req.curator_approved_by is null and v_req.tech_lead_approved_by is distinct from v_me then
@@ -200,6 +235,88 @@ begin
     return 'approved';
   end if;
   return 'waiting for second approval';
+end;
+$function$$def$),
+    ('public.assign_roles(uuid,public.workspace_role,jsonb)', '49a8a233c5ed92ea7a4bc0ac3a8c3e0f', false, true,
+$def$CREATE OR REPLACE FUNCTION public.assign_roles(p_profile uuid, p_role public.workspace_role, p_committees jsonb DEFAULT '[]'::jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_person  public.profiles;
+  v_year    text := public.current_hub_year();
+  v_list    jsonb := coalesce(p_committees, '[]'::jsonb);
+  v_result  text := 'saved';
+  c         jsonb;
+  v_ids     uuid[] := '{}';
+  v_comm    uuid;
+  v_crole   public.committee_role;
+  v_title   text;
+begin
+  if not public.is_super_admin() then
+    raise exception 'Only super admins assign roles.' using errcode = '42501';
+  end if;
+
+  select * into v_person from public.profiles where id = p_profile and deleted_at is null for update;
+  if v_person.id is null then
+    raise exception 'That member doesn''t exist or is in the trash.';
+  end if;
+
+  if jsonb_typeof(v_list) <> 'array' then
+    raise exception 'Committee roles must be a list.';
+  end if;
+  if jsonb_array_length(v_list) > 0 and (p_role is null or p_role = 'alumni') then
+    raise exception 'Alumni and people without access can''t hold committee roles. Remove their committees first.';
+  end if;
+
+  -- Check the committee list before changing anything
+  for c in select * from jsonb_array_elements(v_list) loop
+    begin
+      v_comm := (c ->> 'committee_id')::uuid;
+      v_crole := coalesce(c ->> 'role', 'member')::public.committee_role;
+    exception when others then
+      raise exception 'Each committee role needs a committee and one of: member, lead, co-lead, chair.';
+    end;
+    if v_comm is null or not exists (select 1 from public.committees where id = v_comm and deleted_at is null) then
+      raise exception 'One of the committees doesn''t exist.';
+    end if;
+    if v_comm = any (v_ids) then
+      raise exception 'A committee is listed twice. Give each committee one role.';
+    end if;
+    v_ids := v_ids || v_comm;
+  end loop;
+
+  -- Workspace role
+  if p_role is distinct from v_person.workspace_role then
+    if p_role = 'super_admin' then
+      perform public.request_super_admin(p_profile);
+      v_result := 'requested';
+    else
+      if v_person.workspace_role = 'super_admin' and public.super_admin_count() <= 1 then
+        raise exception 'The hub needs at least one super admin. Make someone else a super admin first.' using errcode = '42501';
+      end if;
+      update public.profiles set workspace_role = p_role where id = p_profile;
+    end if;
+  end if;
+
+  -- Committee roles for this hub year
+  delete from public.committee_memberships
+  where profile_id = p_profile and hub_year = v_year and not (committee_id = any (v_ids));
+
+  for c in select * from jsonb_array_elements(v_list) loop
+    v_comm := (c ->> 'committee_id')::uuid;
+    v_crole := coalesce(c ->> 'role', 'member')::public.committee_role;
+    v_title := nullif(btrim(coalesce(c ->> 'title', '')), '');
+    insert into public.committee_memberships as m (profile_id, committee_id, role, title, hub_year)
+    values (p_profile, v_comm, v_crole, v_title, v_year)
+    on conflict (profile_id, committee_id, hub_year) do update
+      set role = excluded.role, title = excluded.title
+      where m.role is distinct from excluded.role or m.title is distinct from excluded.title;
+  end loop;
+
+  return v_result;
 end;
 $function$$def$),
     ('public.assignment_problem(uuid,uuid)', 'afd8c3a843863dc5f1ba78a815da8e09', false, true,
@@ -1151,6 +1268,24 @@ begin
   return new;
 end;
 $function$$def$),
+    ('public.guard_last_super_admin()', '4bb5d8fb0024b164a656fc7726c8fe11', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_last_super_admin()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  if old.workspace_role = 'super_admin' and old.deleted_at is null
+     and (new.workspace_role is distinct from 'super_admin' or new.deleted_at is not null)
+     and public.super_admin_count() <= 1 then
+    raise exception 'The hub needs at least one super admin. Make someone else a super admin first.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$$def$),
     ('public.guard_money_request()', 'f81d70961346f72b0610a24da1f11198', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_money_request()
  RETURNS trigger
@@ -1678,6 +1813,16 @@ $def$CREATE OR REPLACE FUNCTION public.is_super_admin()
 AS $function$
   select coalesce(public.my_workspace_role() = 'super_admin', false);
 $function$$def$),
+    ('public.is_super_admin_approver()', '478be5743162be3e2bcf72f915c8866e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.is_super_admin_approver()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select public.has_committee_role('curatorship', array['lead']::public.committee_role[])
+      or public.has_committee_role('technology-website', array['lead']::public.committee_role[]);
+$function$$def$),
     ('public.is_the_curator()', '9327a69e8cef38b4282a604837a2e6df', false, true,
 $def$CREATE OR REPLACE FUNCTION public.is_the_curator()
  RETURNS boolean
@@ -1946,7 +2091,7 @@ begin
   return null;
 end;
 $function$$def$),
-    ('public.log_super_admin_request()', '51fa500f3df3e51456f509af0fb1d54a', false, true,
+    ('public.log_super_admin_request()', '33facbd697bdbe37c379cf94c4e7c5a7', false, true,
 $def$CREATE OR REPLACE FUNCTION public.log_super_admin_request()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1955,16 +2100,38 @@ $def$CREATE OR REPLACE FUNCTION public.log_super_admin_request()
 AS $function$
 declare
   v_target text;
-  v_by     text;
 begin
   select full_name into v_target from public.profiles where id = new.target_profile_id;
   if tg_op = 'INSERT' then
-    select full_name into v_by from public.profiles where id = new.requested_by;
     perform public.log_access('super_admin_proposed', new.target_profile_id,
-      format('%s proposed %s as a super admin.', v_by, v_target));
-  elsif new.status is distinct from old.status then
-    perform public.log_access('super_admin_' || new.status, new.target_profile_id,
-      format('Super admin request for %s %s.', v_target, new.status));
+      format('%s proposed %s as a super admin. Waiting for the Curator and the Technology lead.',
+             (select full_name from public.profiles where id = new.requested_by), v_target));
+    return null;
+  end if;
+
+  if new.curator_approved_by is distinct from old.curator_approved_by and new.curator_approved_by is not null then
+    perform public.log_access('super_admin_approval', new.target_profile_id,
+      format('%s approved %s as a super admin, as the Curator.',
+             (select full_name from public.profiles where id = new.curator_approved_by), v_target));
+  end if;
+  if new.tech_lead_approved_by is distinct from old.tech_lead_approved_by and new.tech_lead_approved_by is not null then
+    perform public.log_access('super_admin_approval', new.target_profile_id,
+      format('%s approved %s as a super admin, as the Technology lead.',
+             (select full_name from public.profiles where id = new.tech_lead_approved_by), v_target));
+  end if;
+
+  if new.status is distinct from old.status then
+    if new.status = 'approved' then
+      perform public.log_access('super_admin_approved', new.target_profile_id,
+        format('%s is now a super admin. Proposed by %s, approved by %s (Curator) and %s (Technology lead).', v_target,
+               (select full_name from public.profiles where id = new.requested_by),
+               (select full_name from public.profiles where id = new.curator_approved_by),
+               (select full_name from public.profiles where id = new.tech_lead_approved_by)));
+    elsif new.status = 'rejected' then
+      perform public.log_access('super_admin_rejected', new.target_profile_id,
+        format('%s rejected the request to make %s a super admin.',
+               coalesce((select full_name from public.profiles where id = new.rejected_by), 'Someone'), v_target));
+    end if;
   end if;
   return null;
 end;
@@ -2176,7 +2343,7 @@ AS $function$
     and (public.is_super_admin() or public.can('recruitment', 'view') or public.is_recruiter())
   group by a.stage;
 $function$$def$),
-    ('public.reject_super_admin(uuid)', 'cbde7b7d290e6db999be323f30d4cb12', false, true,
+    ('public.reject_super_admin(uuid)', '014b39f2a6feb171f8227ec3e12c868c', false, true,
 $def$CREATE OR REPLACE FUNCTION public.reject_super_admin(p_request uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -2184,14 +2351,18 @@ $def$CREATE OR REPLACE FUNCTION public.reject_super_admin(p_request uuid)
  SET search_path TO ''
 AS $function$
 begin
-  if not public.is_super_admin() then
-    raise exception 'Only super admins can reject this request.' using errcode = '42501';
+  if not (public.is_super_admin() or public.is_super_admin_approver()) then
+    raise exception 'Only super admins, the Curator and the Technology lead can reject this request.' using errcode = '42501';
   end if;
-  update public.super_admin_requests set status = 'rejected', decided_at = now()
+  update public.super_admin_requests
+  set status = 'rejected', decided_at = now(), rejected_by = public.current_profile_id()
   where id = p_request and status = 'pending';
+  if not found then
+    raise exception 'This request is not pending.';
+  end if;
 end;
 $function$$def$),
-    ('public.request_super_admin(uuid)', '2a363bdf48dbfc3d8eef4872b3c0f210', false, true,
+    ('public.request_super_admin(uuid)', '57f3fe237965f132ef772b7ea90cbc75', false, true,
 $def$CREATE OR REPLACE FUNCTION public.request_super_admin(p_target uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2207,6 +2378,13 @@ begin
   if not exists (select 1 from public.profiles where id = p_target and deleted_at is null
                  and workspace_role in ('admin', 'shaper')) then
     raise exception 'Only a current Shaper or admin can be made a super admin.';
+  end if;
+  if public.profile_runs_live_election(p_target) then
+    raise exception 'The Elections Chair and the independent observer cannot be super admins while an election is running.'
+      using errcode = '42501';
+  end if;
+  if exists (select 1 from public.super_admin_requests where target_profile_id = p_target and status = 'pending') then
+    raise exception 'There is already a request waiting to make this person a super admin.';
   end if;
   insert into public.super_admin_requests (target_profile_id, requested_by)
   values (p_target, public.current_profile_id())
@@ -2519,6 +2697,50 @@ begin
   return v_code;
 end;
 $function$$def$),
+    ('public.super_admin_approvals_for_me()', '7c89e5aa0ede7fb897a6462282dc688b', false, true,
+$def$CREATE OR REPLACE FUNCTION public.super_admin_approvals_for_me()
+ RETURNS TABLE(request_id uuid, target_name text, requested_by text, requested_at timestamp with time zone, approve_as text, other_approver text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_me      uuid := public.current_profile_id();
+  v_curator boolean := public.has_committee_role('curatorship', array['lead']::public.committee_role[]);
+  v_tech    boolean := public.has_committee_role('technology-website', array['lead']::public.committee_role[]);
+begin
+  if v_me is null or not (v_curator or v_tech) then
+    return;
+  end if;
+  return query
+    select r.id,
+           t.full_name,
+           b.full_name,
+           r.created_at,
+           case when v_curator and r.curator_approved_by is null and r.tech_lead_approved_by is distinct from v_me
+                then 'Curator' else 'Technology lead' end,
+           coalesce(c.full_name, k.full_name)
+    from public.super_admin_requests r
+    join public.profiles t on t.id = r.target_profile_id
+    left join public.profiles b on b.id = r.requested_by
+    left join public.profiles c on c.id = r.curator_approved_by
+    left join public.profiles k on k.id = r.tech_lead_approved_by
+    where r.status = 'pending'
+      and r.target_profile_id <> v_me
+      and ((v_curator and r.curator_approved_by is null and r.tech_lead_approved_by is distinct from v_me)
+           or (v_tech and r.tech_lead_approved_by is null and r.curator_approved_by is distinct from v_me))
+    order by r.created_at;
+end;
+$function$$def$),
+    ('public.super_admin_count()', '45b89716eea61c98f72dcb61780d77c3', false, true,
+$def$CREATE OR REPLACE FUNCTION public.super_admin_count()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*)::int from public.profiles where workspace_role = 'super_admin' and deleted_at is null;
+$function$$def$),
     ('public.sync_project_spent()', 'ffc175bce4a5e7ab79573f74220d6094', false, true,
 $def$CREATE OR REPLACE FUNCTION public.sync_project_spent()
  RETURNS trigger
@@ -2645,6 +2867,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007-014.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-016.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

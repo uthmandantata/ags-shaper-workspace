@@ -19,10 +19,12 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `012_recruitment.sql` | The Recruitment page: an application stays as the applicant sent it and only moves along the pipeline (applied, interview, offer; on hold, declined, not eligible); joining goes through "Mark as joined". Reviewers are picked for the intake before they can be assigned applicants, a review is submitted only with every criterion scored and a recommendation, and a criterion that has scores can't be removed. Adds `save_review()` (see "Other choices"). Doesn't need 006. Safe to run more than once. | Tested locally |
 | `013_partner_owner_stage.sql` | A partner's relationship owner whose roles only give "view" (or nothing) on partners can also change its stage, as well as log contacts and set the follow-up (see "Other choices"). Needs 011. Safe to run more than once. | Tested locally |
 | `014_apply.sql` | The public application form at `/apply`: `application_window()` (the open intake, or the next one), and a new `submit_application()` that needs consent to the privacy notice (stored as `consented_at`), an answer to every question and a CV uploaded to the intake's folder, with a hidden spam-guard field. `purge_unsuccessful_applications()` lets Recruitment and the Curator delete declined and not-eligible applications for good once applications close (see "Public website"). Needs 012. Safe to run more than once. | Tested locally |
+| `015_roles_access.sql` | The Roles & access page: the permissions table's legend, column and row names as data (`access_levels`, `access_areas`, `access_roles`, super admins only), `assign_roles()` (a person's workspace role and this hub year's committee roles in one go; picking super admin files a request instead), `access_log_search()`, and tighter super admin requests: nobody approves their own, one waiting request per person, the person must still be a current Shaper or admin at approval, the Chair or observer of a running election can't be proposed, the Curator and the Technology lead see and can reject requests even when they aren't super admins, who rejected is stored, and every approval goes in the access log. The hub always keeps at least one super admin (see "Other choices"). Needs 001-004. Doesn't need 006. Safe to run more than once. | Tested locally |
+| `016_approval_inbox.sql` | `super_admin_approvals_for_me()`: the super admin requests the signed-in Curator or Technology lead can approve right now, for the "Waiting for your approval" card on Home (shown when they aren't super admins). The approval rule itself doesn't change (see "Decisions from the hub"). Needs 015. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (746 checks). Since 13 December 2026, 001-014 have all been run on
-the real Supabase project. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (881 checks). Since 13 December 2026, 001-014 have all been run on
+the real Supabase project; 015 and 016 haven't been yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
 `npm run test:db` also lints every function body (any table name without `public.` fails, which catches a stray
@@ -31,7 +33,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-007 to 014 create (so run it only after 014), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007 to 016 create (so run it only after 016), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -123,6 +125,18 @@ Where the permissions table and the "rules that protect people" box on `design/A
   make a super admin the Chair or observer, and refuses to make the Chair or observer of a running election a super
   admin. Super admins get exactly the Shaper view (vote, turnout, published pages, results after close) and never the
   Chair's view.
+- **New super admins** (13 Dec 2026): a super admin proposes; the Curator and the Technology lead approve. The
+  proposer may also approve if they are the Curator or the Technology lead, as long as two different people sign off
+  and neither is the person being promoted. Approvers who aren't super admins approve from the "Waiting for your
+  approval" card on their Home page. (`015_roles_access.sql`, `016_approval_inbox.sql`)
+- **Roles & access** (13 Dec 2026, `015_roles_access.sql`): **nobody approves a request to make themselves a super admin** (002
+  let a Technology lead who isn't a super admin approve their own promotion). The Curator and the Technology lead
+  can see, approve and reject requests even if they aren't super admins (from their Home page, since Roles & access
+  is for super admins only). Any super admin can reject a request, including the one who made it. **The hub
+  always keeps at least one super admin**: the last one can't step down or be moved to the trash from the app (the
+  SQL editor still can). Alumni and people without access hold no committee roles: making someone alumni removes
+  this hub year's committee roles. The page's rules box says "the Curator" where the design says "the Curators",
+  to match the decisions above.
 - **Meetings** (13 Dec 2026): only the Secretariat, admins, super admins and committee leads create meetings. Leads
   create them for their own committee. Shapers read every meeting and tick off (or delete) action items they own or
   created; whoever takes a meeting's notes can still update that meeting. The Impact Office, which the permissions

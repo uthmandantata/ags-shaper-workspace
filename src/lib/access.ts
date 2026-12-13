@@ -53,6 +53,9 @@ export const isLeadOf = (me: Me, committeeId: string) =>
 /** The Curator alone (lead of Curatorship), as in is_the_curator() */
 export const isTheCurator = (me: Me) => inCommittee(me, 'curatorship', ['lead'])
 
+/** is_super_admin_approver() in 015: the Curator and the Technology lead approve new super admins */
+export const isSuperAdminApprover = (me: Me) => isTheCurator(me) || inCommittee(me, 'technology-website', ['lead'])
+
 /** is_recruiter(): the Recruitment committee and the Curator see and manage applicants */
 export const isRecruiter = (me: Me) => inCommittee(me, 'recruitment') || isTheCurator(me)
 

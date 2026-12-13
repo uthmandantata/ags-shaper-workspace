@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-014 are all live; the app uses
+- Supabase for the database, login and file storage (migrations 001-014 are live, 015-016 are not yet; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -101,6 +101,9 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/nav.ts`: menu items (label, path, icon)
 - `src/pages/auth/`: sign in, forgot password, reset password
 - `src/pages/home/`: `AdminHome` (design/Main.dc.html) for admins and super admins, `MemberHome` (design/MemberHome.dc.html) for everyone else
+- `src/pages/home/ApprovalInbox.tsx`: "Waiting for your approval" on both Home pages, for the Curator and the Technology
+  lead when they aren't super admins: new super admin requests from `super_admin_approvals_for_me()` (016), with
+  Approve and Reject. `isSuperAdminApprover()` in `src/lib/access.ts` mirrors `is_super_admin_approver()` (015).
 - `src/pages/Members.tsx`: design/Members.dc.html
 - `src/pages/projects/`: `ProjectBoard` (design/Projects.dc.html), `ProjectDetail` at `/projects/:id`
   (design/ProjectDetail.dc.html), plus the shared project and impact forms
@@ -142,6 +145,14 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
   file, built in the sign-in page's style). `application_window()` and `submit_application()` from 014: the
   intake's questions, CV upload to the `applications` bucket, the privacy notice with a required consent box
   (`VITE_HUB_EMAIL` for the contact address), the hidden spam-guard field, and the closed message outside the dates.
+- `src/pages/access/`: `Access` (design/Access.dc.html, super admins only: the waiting super admin requests with
+  Approve and Reject, the three tiers, the legend and permissions table read from `access_matrix` and the 015
+  label tables, website resources per type, the rules box, "Access adds up" and the access log with a search through
+  `access_log_search()`; "Export as PDF" prints the page), `AssignRoles` (workspace role and this hub year's
+  committee roles through `assign_roles()` from 015; super admin files a request), `ResultBox` (the combined rights in
+  plain words, from `describeAccess()` in `shared.ts`), and `ShaperPreview` at `/access/view-as-shaper` ("View as a
+  Shaper": `ViewAs` in `AuthProvider` swaps `me` for a plain Shaper and shows `MemberHome`; the database still answers
+  as the real person, and the sidebar opens only Home).
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

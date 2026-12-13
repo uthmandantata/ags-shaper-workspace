@@ -7,6 +7,7 @@ import { dateTile, greeting, longDate, shortDayMonth, termStart, todayIso } from
 import { projectPill, type ProjectHealth, type ProjectStage } from '../../lib/projects'
 import { supabase } from '../../lib/supabase'
 import { must, useAsync } from '../../lib/useAsync'
+import ApprovalInbox from './ApprovalInbox'
 
 // Home for Shapers (and alumni): design/MemberHome.dc.html
 
@@ -127,6 +128,7 @@ export default function MemberHome() {
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {actionError ? <ErrorNote>{actionError}</ErrorNote> : null}
       {!data && loading ? <Spinner /> : null}
+      <ApprovalInbox />
 
       {data ? (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import logo from '../assets/logo.png'
-import { useMe } from '../auth/AuthProvider'
+import { Link } from 'react-router'
+import { useAuth, useMe } from '../auth/AuthProvider'
 import { useNavBadges } from '../lib/badges'
 import Sidebar from './Sidebar'
 
@@ -9,12 +10,13 @@ import Sidebar from './Sidebar'
 export default function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const me = useMe()
+  const { preview } = useAuth()
   const badges = useNavBadges(me)
 
   return (
     <div className="min-h-screen bg-page lg:flex">
       {/* Top bar on small screens */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden print:hidden">
         <div className="flex items-center gap-3">
           <img src={logo} alt="Global Shapers Community Abuja" className="h-9 w-auto" />
           <span className="font-heading text-[17px]">Shaper Workspace</span>
@@ -48,11 +50,22 @@ export default function AppShell() {
       )}
 
       {/* Fixed menu on large screens */}
-      <aside className="sticky top-0 hidden h-screen w-[260px] flex-none border-r border-line lg:block">
+      <aside className="sticky top-0 hidden h-screen w-[260px] flex-none border-r border-line lg:block print:hidden">
         <Sidebar badges={badges} />
       </aside>
 
       <main className="min-w-0 flex-1 px-5 py-8 sm:px-10 sm:pb-12">
+        {preview ? (
+          <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy px-5 py-3 text-[15px] text-white">
+            <span>
+              <strong>Previewing the {preview.label} view.</strong> You’re still signed in as yourself: the data and anything you do
+              here are yours, and links on the page open the real pages.
+            </span>
+            <Link to={preview.exitTo} className="font-semibold text-white underline hover:text-white">
+              Leave preview
+            </Link>
+          </div>
+        ) : null}
         <Outlet />
       </main>
     </div>

@@ -15,6 +15,17 @@ type AuthState = {
   recovering: boolean
   signOut: () => Promise<void>
   reloadMe: () => Promise<void>
+  /** Set inside "View as a Shaper" (design/Access.dc.html): `me` is then the previewed view, not the real one */
+  preview?: Preview | null
+}
+
+export type Preview = {
+  /** Where the preview's Home lives */
+  homePath: string
+  /** Where "Leave preview" goes */
+  exitTo: string
+  /** "Shaper" */
+  label: string
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -139,6 +150,16 @@ export function useAuth(): AuthState {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
   return ctx
+}
+
+/**
+ * Shows the pages inside as someone with these roles would see them, without signing out (the Roles & access page's
+ * "View as a Shaper"). Only the menu and the page layout follow the previewed roles: the database still answers as
+ * the real signed-in person, and anything done in the preview is done as them.
+ */
+export function ViewAs({ me, preview, children }: { me: Me; preview: Preview; children: ReactNode }) {
+  const auth = useAuth()
+  return <AuthContext.Provider value={{ ...auth, me, preview }}>{children}</AuthContext.Provider>
 }
 
 /** For pages inside the workspace, where the profile is always loaded */

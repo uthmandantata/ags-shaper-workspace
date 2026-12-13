@@ -121,7 +121,20 @@ export const textareaClass =
   'w-full rounded-[14px] border border-[#B9C6D8] bg-white p-3 text-[15px] text-navy outline-none focus:border-blue focus:ring-2 focus:ring-blue/20'
 
 /** A dialog using the native <dialog> element, so focus and Escape are handled by the browser */
-export function Modal({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  open,
+  onClose,
+  children,
+  wide = false,
+}: {
+  title: string
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+  /** 760px instead of 520px, for forms with several columns */
+  wide?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -140,7 +153,7 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="m-auto w-[min(520px,calc(100vw-32px))] rounded-card border border-line bg-white p-0 text-navy backdrop:bg-navy/40"
+      className={`m-auto ${wide ? 'w-[min(760px,calc(100vw-32px))]' : 'w-[min(520px,calc(100vw-32px))]'} rounded-card border border-line bg-white p-0 text-navy backdrop:bg-navy/40`}
     >
       {open ? (
         <div className="flex flex-col gap-5 p-6">

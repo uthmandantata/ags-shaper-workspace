@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import logo from '../assets/logo.png'
 import { useAuth, useMe } from '../auth/AuthProvider'
 import { canSeeNav, isAdmin, isLeadOfAny, roleLine, viewLabel } from '../lib/access'
@@ -14,7 +14,7 @@ type SidebarProps = {
 /** The shared side menu, built from design/Sidebar.dc.html. Items follow the signed-in person's roles. */
 export default function Sidebar({ badges, onNavigate }: SidebarProps) {
   const me = useMe()
-  const { signOut } = useAuth()
+  const { signOut, preview } = useAuth()
   const photos = usePhotoUrls([me.photoPath])
   // Admins and committee leads start on every project, so their menu says "Projects", not "My projects"
   const seesAllProjects = isAdmin(me) || isLeadOfAny(me)
@@ -31,10 +31,35 @@ export default function Sidebar({ badges, onNavigate }: SidebarProps) {
       </div>
 
       <nav aria-label="Workspace" className="flex flex-col gap-0.5">
-        {items.map((item) => (
+        {items.map((item) =>
+          // In the "View as a Shaper" preview only Home opens; the other pages would show the real view
+          preview && item.id !== 'home' ? (
+            <span
+              key={item.id}
+              aria-disabled="true"
+              title="Not open in the preview"
+              className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-xl px-3 py-[11px] text-[15px] font-medium text-nav opacity-70"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="flex-none"
+              >
+                <path d={item.icon} />
+              </svg>
+              <span className="flex-1">{!seesAllProjects && item.shaperLabel ? item.shaperLabel : item.label}</span>
+            </span>
+          ) : (
           <NavLink
             key={item.id}
-            to={item.path}
+            to={preview && item.id === 'home' ? preview.homePath : item.path}
             end={item.path === '/'}
             onClick={onNavigate}
             className={({ isActive }) =>
@@ -63,7 +88,8 @@ export default function Sidebar({ badges, onNavigate }: SidebarProps) {
               <span className="rounded-full bg-magenta px-2 py-0.5 text-xs font-bold text-white">{badges[item.id]}</span>
             ) : null}
           </NavLink>
-        ))}
+          ),
+        )}
       </nav>
 
       <div className="mt-2 flex flex-col gap-3 border-t border-line px-2 pt-4">
@@ -74,6 +100,17 @@ export default function Sidebar({ badges, onNavigate }: SidebarProps) {
             <span className="text-[13px] text-muted">{roleLine(me.workspaceRole, me.memberships)}</span>
           </div>
         </div>
+        {preview ? (
+          <Link
+            to={preview.exitTo}
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-nav no-underline hover:bg-page"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            Leave preview
+          </Link>
+        ) : (
         <button
           type="button"
           onClick={() => void signOut()}
@@ -84,6 +121,7 @@ export default function Sidebar({ badges, onNavigate }: SidebarProps) {
           </svg>
           Sign out
         </button>
+        )}
       </div>
     </div>
   )
