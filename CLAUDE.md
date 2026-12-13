@@ -107,6 +107,9 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/pages/Handover.tsx`: design/Handover.dc.html (handover table, readiness, the note editor and hub-owned
   accounts). `canSeeAllHandover()` and `canManageHandover()` in `src/lib/access.ts` mirror `can_see_handover()` and
   `can_manage_handover()` in 003.
+- `src/pages/events/`: `Events` (design/Events.dc.html: month calendar, the picked event with RSVPs, check-in QR
+  and website toggle, past events), `EventForm`, and `CheckIn` at `/events/check-in/:code`, the link inside the QR
+  code, which calls `check_in()` from 003. QR codes come from `qrcode-generator` (no dependencies).
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.
 - Other menu pages still use `src/pages/PlaceholderPage.tsx`

@@ -5,6 +5,8 @@ import RequireAuth from './auth/RequireAuth'
 import AppShell from './components/AppShell'
 import { canSeeNav } from './lib/access'
 import { navItems } from './nav'
+import CheckIn from './pages/events/CheckIn'
+import Events from './pages/events/Events'
 import Handover from './pages/Handover'
 import Home from './pages/home/Home'
 import Impact from './pages/Impact'
@@ -33,6 +35,7 @@ const built: Record<string, ReactNode> = {
   members: <Members />,
   handover: <Handover />,
   projects: <ProjectBoard />,
+  events: <Events />,
   impact: <Impact />,
 }
 
@@ -55,6 +58,14 @@ const router = createBrowserRouter([
             element: (
               <RequireNav id="projects">
                 <ProjectDetail />
+              </RequireNav>
+            ),
+          },
+          {
+            path: 'events/check-in/:code',
+            element: (
+              <RequireNav id="events">
+                <CheckIn />
               </RequireNav>
             ),
           },
