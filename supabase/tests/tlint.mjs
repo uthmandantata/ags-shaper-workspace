@@ -1,4 +1,4 @@
-// Lint every function 001-005 and 007 create. A test only finds a bad table name if it
+// Lint every function 001-005 and 007-009 create. A test only finds a bad table name if it
 // happens to run that exact line; this reads every line of every function body,
 // including branches no test reaches.
 import { setup, SCHEMA } from './run.mjs'

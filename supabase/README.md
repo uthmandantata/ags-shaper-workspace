@@ -12,9 +12,11 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `005_storage.sql` | File storage buckets (photos, knowledge, resources, evidence, applications, elections) and who can read or upload in each. | Tested locally |
 | `006_seed_demo.sql` | Demo data: all 35 members and their 50 committee roles from `design/members.md`, with made-up `@demo.invalid` emails, plus the projects, meetings, events, partners, resources and handover notes shown in the designs. **Optional, for development only.** Remove it with `remove_demo_data.sql` before the real member list goes in. | Tested locally |
 | `007_meeting_rights.sql` | Only the Secretariat, admins, super admins and committee leads create meetings (see "Decisions from the hub"). Adds an "update" permission level (edit existing items, no add or delete). Doesn't need 006, and is safe to run more than once. | Tested locally |
+| `008_knowledge.sql` | The knowledge base page: nobody approves their own upload, approvers can decline an upload (it goes to the trash), and the "On website" switch adds an approved PDF or Word file to Website resources as a draft (see "Decisions from the hub"). Needs 007. Doesn't need 006, and is safe to run more than once. | Tested locally |
+| `009_knowledge_approvers.sql` | Only admins, super admins, the Secretariat and the Communications lead and co-lead approve knowledge base uploads (see "Decisions from the hub"). Needs 008. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (372 checks). Nothing has been run against
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (465 checks). Nothing has been run against
 the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
@@ -24,7 +26,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-and 007 create (so run it only after 007), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007, 008 and 009 create (so run it only after 009), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -120,6 +122,17 @@ Where the permissions table and the "rules that protect people" box on `design/A
   create them for their own committee. Shapers read every meeting and tick off (or delete) action items they own or
   created; whoever takes a meeting's notes can still update that meeting. The Impact Office, which the permissions
   table gives "Edit", can update existing meetings but not create them. (`007_meeting_rights.sql`)
+- **Knowledge base** (13 Dec 2026): Shapers' uploads wait for approval. **Only admins, super admins, the Secretariat,
+  and the Communications lead and co-lead approve them** (`009_knowledge_approvers.sql`). Other Communications members,
+  the Impact Office and Legal don't, and don't see other people's pending uploads. **Nobody approves their own upload.**
+  Approvers can decline an upload, which moves it to the trash, even without delete rights.
+  The "On website" switch follows the Knowledge column of the permissions table: only people with "Publish" there
+  (Communications, admins, super admins), and only for resource types they can publish (Communications: newsletters,
+  project reports and other; admins: all four). The Impact Office adds project reports from Website resources instead.
+  Turning it on copies the file into the public `resources` bucket and adds a **draft** website resource; it never goes
+  live directly. Only PDF and Word files up to 20 MB can go on the website. Turning it off moves that website resource to
+  the trash (taking it off the public site if it was live); the file stays in the knowledge base.
+  (`008_knowledge.sql`)
 
 ## Other choices made where the designs leave room
 

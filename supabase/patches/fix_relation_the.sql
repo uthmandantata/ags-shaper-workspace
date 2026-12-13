@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-009 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 104 functions in 001-005 and 007 it compares this database's
+-- For each of the 107 functions in 001-005 and 007-009 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007 give it.
+-- gets the same rights 001-005 and 007-009 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -188,14 +188,16 @@ AS $function$
     )
   end;
 $function$$def$),
-    ('public.can_approve_knowledge()', 'fa2a679082e8066675d43a24a51c78ee', false, true,
+    ('public.can_approve_knowledge()', '241c85377f03aa5a827b9543ed94bc80', false, true,
 $def$CREATE OR REPLACE FUNCTION public.can_approve_knowledge()
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select public.can('knowledge', 'publish') or public.can('knowledge', 'delete');
+  select public.is_admin()
+      or public.has_committee_role('secretariat')
+      or public.has_committee_role('communications', array['lead', 'co-lead']::public.committee_role[]);
 $function$$def$),
     ('public.can_manage_handover()', 'e855852f6c1f2b5d01f4702115fef074', false, true,
 $def$CREATE OR REPLACE FUNCTION public.can_manage_handover()
@@ -561,6 +563,25 @@ AS $function$
   select id from public.profiles
   where user_id = auth.uid() and deleted_at is null
   limit 1;
+$function$$def$),
+    ('public.decline_knowledge_file(uuid)', '297a8cb4a064853479ab948597e2c2e5', false, true,
+$def$CREATE OR REPLACE FUNCTION public.decline_knowledge_file(p_file uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not public.is_current_shaper() or not public.can_approve_knowledge() then
+    raise exception 'Only people who approve uploads can decline them.' using errcode = '42501';
+  end if;
+  update public.knowledge_files
+  set deleted_at = now()
+  where id = p_file and status = 'pending' and deleted_at is null;
+  if not found then
+    raise exception 'That upload is no longer waiting for approval.' using errcode = 'P0002';
+  end if;
+end;
 $function$$def$),
     ('public.election_non_voters(uuid)', '72f2d6814864b2fff5b49b86805bd817', false, true,
 $def$CREATE OR REPLACE FUNCTION public.election_non_voters(p_election uuid)
@@ -965,7 +986,7 @@ begin
   return new;
 end;
 $function$$def$),
-    ('public.guard_knowledge_file()', '579200da5dc87ba59f46832d45d2762f', false, true,
+    ('public.guard_knowledge_file()', 'e23cb165f4811731df3278654de149cd', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_knowledge_file()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -989,7 +1010,10 @@ begin
   end if;
   if new.status is distinct from old.status then
     if not public.can_approve_knowledge() then
-      raise exception 'Only people with publish or manage rights can approve uploads.' using errcode = '42501';
+      raise exception 'Only admins, the Secretariat and the Communications lead and co-lead approve uploads.' using errcode = '42501';
+    end if;
+    if new.status = 'approved' and old.uploaded_by = public.current_profile_id() then
+      raise exception 'You can''t approve your own upload. Another approver has to.' using errcode = '42501';
     end if;
     new.approved_by := case when new.status = 'approved' then public.current_profile_id() end;
     new.approved_at := case when new.status = 'approved' then now() end;
@@ -1472,6 +1496,79 @@ $def$CREATE OR REPLACE FUNCTION public.is_trusted_session_caller()
  SET search_path TO ''
 AS $function$
   select public.is_super_admin() or session_user not in ('authenticator', 'authenticated', 'anon');
+$function$$def$),
+    ('public.knowledge_off_website(uuid)', '4ac8d480fdcc365fe377dab6f23c5479', false, true,
+$def$CREATE OR REPLACE FUNCTION public.knowledge_off_website(p_file uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_count integer;
+begin
+  if not public.is_current_shaper() or not public.can('knowledge', 'publish') then
+    raise exception 'Only people who publish to the website can take knowledge base files off it.' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.website_resources r
+             where r.knowledge_file_id = p_file and r.deleted_at is null
+               and not public.resource_can(r.type, 'publish')) then
+    raise exception 'You can''t take this type of website resource down.' using errcode = '42501';
+  end if;
+  update public.website_resources
+  set deleted_at = now(), updated_by = public.current_profile_id()
+  where knowledge_file_id = p_file and deleted_at is null;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$function$$def$),
+    ('public.knowledge_to_website(uuid,text,text,text,text)', '7d71ce667db35cba6eb9a28510a91759', false, true,
+$def$CREATE OR REPLACE FUNCTION public.knowledge_to_website(p_file uuid, p_type text, p_title text, p_description text, p_file_path text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_me   uuid := public.current_profile_id();
+  v_file public.knowledge_files;
+  v_ext  text;
+  v_id   uuid;
+begin
+  if v_me is null or not public.is_current_shaper() or not public.can('knowledge', 'publish') then
+    raise exception 'Only people who publish to the website can put knowledge base files on it.' using errcode = '42501';
+  end if;
+  if p_type is null or not public.resource_can(p_type, 'publish') then
+    raise exception 'You can''t publish this type of website resource.' using errcode = '42501';
+  end if;
+
+  select * into v_file from public.knowledge_files
+  where id = p_file and status = 'approved' and deleted_at is null;
+  if not found then
+    raise exception 'That file isn''t in the knowledge base, or is still waiting for approval.' using errcode = 'P0002';
+  end if;
+  if v_file.file_type not in ('pdf', 'doc') then
+    raise exception 'Only PDF and Word files can go on the website.' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.website_resources r where r.knowledge_file_id = p_file and r.deleted_at is null) then
+    raise exception 'This file is already in Website resources.' using errcode = '23505';
+  end if;
+
+  v_ext := lower(substring(coalesce(p_file_path, '') from '\.([A-Za-z0-9]+)$'));
+  if v_ext is null or v_ext not in ('pdf', 'doc', 'docx') then
+    raise exception 'Only PDF and Word files can go on the website.' using errcode = '22023';
+  end if;
+  if not public.is_my_folder(p_file_path) then
+    raise exception 'The website copy must be in your own folder of the resources bucket.' using errcode = '42501';
+  end if;
+
+  insert into public.website_resources (type, title, description, file_path, file_type, status,
+                                        knowledge_file_id, project_id, created_by, updated_by)
+  values (p_type, coalesce(nullif(btrim(p_title), ''), v_file.title), nullif(btrim(p_description), ''),
+          p_file_path, v_ext, 'draft', v_file.id, v_file.project_id, v_me, v_me)
+  returning id into v_id;
+  return v_id;
+end;
 $function$$def$),
     ('public.leads_member(uuid)', '357a071276be686c8109423ecc039f9b', false, true,
 $def$CREATE OR REPLACE FUNCTION public.leads_member(p_profile uuid)
@@ -2205,6 +2302,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-009.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

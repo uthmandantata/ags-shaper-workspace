@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-006 are live, 007 is written but not yet run on the live project; the app uses
+- Supabase for the database, login and file storage (migrations 001-006 are live, 007-009 are written but not yet run on the live project; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -114,6 +114,10 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/pages/meetings/`: `Meetings` (design/Meetings.dc.html: meeting list, the picked meeting's agenda, decisions,
   attendance and action items, and the decisions register; `?meeting=<id>` opens one), `MeetingForm`, and
   `shared.ts` with the standard agenda per kind of meeting (the "Templates" button). Action items are rows in `tasks`.
+- `src/pages/knowledge/`: `Knowledge` (design/Knowledge.dc.html: folder tiles, "Start here" guides, approval queue,
+  files table with search and the "On website" switch), `UploadForm`, `GuideModal`, `WebsiteSwitch` (the switch,
+  through `knowledge_to_website()` and `knowledge_off_website()` from 008). `resourceCan()`, `canApproveKnowledge()`
+  and `websiteTypesFor()` in `src/lib/access.ts` mirror 003, 008 and 009.
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

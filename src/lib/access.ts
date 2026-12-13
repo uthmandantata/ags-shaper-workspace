@@ -293,3 +293,49 @@ export function canAddSome(me: Me, area: Area): boolean {
 
 /** can_verify_impact(): admins and the Impact Office */
 export const canVerifyImpact = (me: Me) => isAdmin(me) || inCommittee(me, 'impact-office')
+
+// ---------------------------------------------------------------------
+// Knowledge base and website resources
+// ---------------------------------------------------------------------
+
+export type ResourceType = 'newsletter' | 'project_report' | 'annual_report' | 'other'
+export const RESOURCE_TYPES: ResourceType[] = ['newsletter', 'project_report', 'annual_report', 'other']
+
+/** resource_can() from 003_modules.sql: the per-type table for website resources in design/Access.dc.html */
+export function resourceCan(me: Me, type: ResourceType, action: 'add' | 'update' | 'delete' | 'publish'): boolean {
+  if (!me.workspaceRole) return false
+  if (isSuperAdmin(me)) return true
+  if (action === 'publish' && isAdmin(me)) return true
+  const comms = inCommittee(me, 'communications')
+  const impact = inCommittee(me, 'impact-office')
+  switch (type) {
+    case 'newsletter':
+    case 'other':
+      return action === 'delete' ? comms || isAdmin(me) : comms
+    case 'project_report':
+      if (action === 'add') return impact || isLeadOfAny(me)
+      if (action === 'update') return impact
+      if (action === 'delete') return impact || isAdmin(me)
+      return impact || comms
+    case 'annual_report':
+      if (action === 'add' || action === 'update') return impact
+      if (action === 'delete') return isAdmin(me)
+      return false
+  }
+}
+
+/**
+ * can_approve_knowledge() from 009_knowledge_approvers.sql: admins, super admins, the Secretariat, and the
+ * Communications lead and co-lead approve knowledge base uploads
+ */
+export const canApproveKnowledge = (me: Me) =>
+  isAdmin(me) || inCommittee(me, 'secretariat') || inCommittee(me, 'communications', ['lead', 'co-lead'])
+
+/**
+ * The "On website" switch in the knowledge base (knowledge_to_website() in 008_knowledge.sql): "Publish" on the
+ * knowledge base (Communications, admins, super admins), for the resource types this person can publish.
+ */
+export function websiteTypesFor(me: Me): ResourceType[] {
+  if (!isCurrentShaper(me) || !can(me, 'knowledge', 'publish')) return []
+  return RESOURCE_TYPES.filter((t) => resourceCan(me, t, 'publish'))
+}
