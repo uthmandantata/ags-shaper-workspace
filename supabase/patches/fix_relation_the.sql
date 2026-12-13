@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 104 functions in 001-005 it compares this database's
+-- For each of the 104 functions in 001-005 and 007 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 give it.
+-- gets the same rights 001-005 and 007 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -1487,7 +1487,7 @@ AS $function$
       and public.is_lead_of(theirs.committee_id)
   );
 $function$$def$),
-    ('public.level_allows(text,text,text,uuid,uuid)', 'c04ba378251cd6f04802129b76b70f77', false, true,
+    ('public.level_allows(text,text,text,uuid,uuid)', '0191cfc9448d7eb1520363630dbf01eb', false, true,
 $def$CREATE OR REPLACE FUNCTION public.level_allows(p_level text, p_area text, p_action text, p_committee uuid, p_owner uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -1498,6 +1498,7 @@ AS $function$
     when 'full'    then true
     when 'manage'  then p_action in ('view', 'add', 'update', 'delete')
     when 'edit'    then p_action in ('view', 'add', 'update')
+    when 'update'  then p_action in ('view', 'update')
     when 'team'    then p_action = 'view'
                      or (p_action in ('add', 'update', 'delete') and p_committee is not null and public.is_lead_of(p_committee))
     when 'own'     then case
@@ -2204,6 +2205,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

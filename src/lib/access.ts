@@ -171,14 +171,15 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
 // ---------------------------------------------------------------------
 // The permissions table (design/Access.dc.html), mirrored from access_matrix in
-// supabase/migrations/002_access.sql. The table itself is readable by super admins only,
+// supabase/migrations/002_access.sql, with the meeting changes from 007_meeting_rights.sql (Shapers
+// view meetings; the Impact Office updates but doesn't create them). The table is readable by super admins only,
 // so the app keeps this copy to decide which buttons to show. Keep the two in step.
 // ---------------------------------------------------------------------
 
 export type Area =
   | 'resources' | 'members' | 'projects' | 'recruitment' | 'events' | 'meetings'
   | 'impact' | 'knowledge' | 'partners' | 'money' | 'settings'
-export type Level = 'full' | 'manage' | 'edit' | 'team' | 'own' | 'add' | 'publish' | 'rsvp' | 'view'
+export type Level = 'full' | 'manage' | 'edit' | 'update' | 'team' | 'own' | 'add' | 'publish' | 'rsvp' | 'view'
 export type Action = 'view' | 'add' | 'update' | 'delete' | 'publish' | 'rsvp'
 
 const MATRIX: Record<string, Partial<Record<Area, Level>>> = {
@@ -195,7 +196,7 @@ const MATRIX: Record<string, Partial<Record<Area, Level>>> = {
     knowledge: 'manage', partners: 'view',
   },
   'committee:impact-office': {
-    resources: 'manage', members: 'view', projects: 'manage', events: 'view', meetings: 'edit', impact: 'full',
+    resources: 'manage', members: 'view', projects: 'manage', events: 'view', meetings: 'update', impact: 'full',
     knowledge: 'manage', partners: 'view', money: 'view',
   },
   'committee:finance': {
@@ -223,7 +224,7 @@ const MATRIX: Record<string, Partial<Record<Area, Level>>> = {
     knowledge: 'edit', partners: 'view', money: 'own',
   },
   shaper: {
-    resources: 'view', members: 'own', projects: 'own', events: 'rsvp', meetings: 'own', impact: 'own',
+    resources: 'view', members: 'own', projects: 'own', events: 'rsvp', meetings: 'view', impact: 'own',
     knowledge: 'add', money: 'own',
   },
   alumni: { resources: 'view', members: 'view', events: 'rsvp', impact: 'view', knowledge: 'view' },
@@ -240,7 +241,7 @@ function roleKeys(me: Me): string[] {
   return keys
 }
 
-/** level_allows() from 002_access.sql */
+/** level_allows() from 002_access.sql, with the "update" level from 007_meeting_rights.sql */
 function levelAllows(me: Me, level: Level, area: Area, action: Action, committeeId?: string | null, ownerId?: string | null): boolean {
   switch (level) {
     case 'full':
@@ -249,6 +250,8 @@ function levelAllows(me: Me, level: Level, area: Area, action: Action, committee
       return ['view', 'add', 'update', 'delete'].includes(action)
     case 'edit':
       return ['view', 'add', 'update'].includes(action)
+    case 'update':
+      return action === 'view' || action === 'update'
     case 'team':
       return action === 'view' || (['add', 'update', 'delete'].includes(action) && !!committeeId && isLeadOf(me, committeeId))
     case 'own':

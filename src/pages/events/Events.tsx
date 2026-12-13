@@ -2,6 +2,7 @@ import qrcode from 'qrcode-generator'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useMe } from '../../auth/AuthProvider'
+import AttendanceModal from '../../components/AttendanceModal'
 import { Avatar, Button, Card, ErrorNote, Modal, Pill, Spinner, friendlyError, inputClass } from '../../components/ui'
 import { can, canAddSome, canSeeNav, type Committee } from '../../lib/access'
 import { MONTHS, addDays, dateTile, termStart, todayIso } from '../../lib/dates'
@@ -434,7 +435,7 @@ function EventCard({ event, data, now, onEdit, onChanged }: { event: HubEvent; d
           </p>
         </Modal>
       ) : null}
-      {recording ? <AttendanceModal event={event} data={data} onClose={() => setRecording(false)} onSaved={onChanged} /> : null}
+      {recording ? <EventAttendance event={event} data={data} onClose={() => setRecording(false)} onSaved={onChanged} /> : null}
     </Card>
   )
 }
@@ -522,76 +523,31 @@ function QrCode({ text, size }: { text: string; size: number }) {
 }
 
 /** Organisers tick who came, for people who couldn't scan (or for events before check-in existed) */
-function AttendanceModal({ event, data, onClose, onSaved }: { event: HubEvent; data: EventsData; onClose: () => void; onSaved: () => void }) {
-  const before = useMemo(
+function EventAttendance({ event, data, onClose, onSaved }: { event: HubEvent; data: EventsData; onClose: () => void; onSaved: () => void }) {
+  const present = useMemo(
     () => new Set(data.attendance.filter((a) => a.event_id === event.id).map((a) => a.profile_id)),
     [data.attendance, event.id],
   )
-  const [ticked, setTicked] = useState(() => new Set(before))
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  function toggle(id: string, on: boolean) {
-    setTicked((s) => {
-      const next = new Set(s)
-      if (on) next.add(id)
-      else next.delete(id)
-      return next
-    })
-  }
-
-  async function save() {
-    setBusy(true)
-    setError(null)
-    const shaperIds = new Set(data.shapers.map((p) => p.id))
-    const added = [...ticked].filter((id) => !before.has(id))
-    const removed = [...before].filter((id) => shaperIds.has(id) && !ticked.has(id))
-    try {
-      if (added.length) {
-        const { error } = await supabase
-          .from('event_attendance')
-          .insert(added.map((profile_id) => ({ event_id: event.id, profile_id, method: 'manual' })))
-        if (error) throw error
-      }
-      if (removed.length) {
-        const { error } = await supabase.from('event_attendance').delete().eq('event_id', event.id).in('profile_id', removed)
-        if (error) throw error
-      }
-      onSaved()
-      onClose()
-    } catch (e) {
-      setError(friendlyError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
-    <Modal title="Who came" open onClose={onClose}>
-      <p className="text-[15px] leading-normal text-[#3C4C75]">
-        {event.title}, {fullDate(event.starts_at)}. Shapers who scanned the code at the door are already ticked.
-      </p>
-      <div className="flex max-h-[50vh] flex-col overflow-y-auto rounded-[14px] border border-line">
-        {data.shapers.map((p) => (
-          <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-[#E1E7EF] px-3.5 text-[15px] last:border-b-0 hover:bg-page">
-            <input type="checkbox" className="size-5" checked={ticked.has(p.id)} onChange={(e) => toggle(p.id, e.target.checked)} />
-            {p.full_name}
-          </label>
-        ))}
-      </div>
-      <p className="text-sm text-muted">
-        {[...ticked].filter((id) => data.shapers.some((p) => p.id === id)).length} of {data.shapers.length} Shapers ticked
-      </p>
-      {error ? <ErrorNote>{error}</ErrorNote> : null}
-      <div className="flex flex-wrap gap-2.5">
-        <Button onClick={() => void save()} disabled={busy}>
-          {busy ? 'Saving…' : 'Save attendance'}
-        </Button>
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-      </div>
-    </Modal>
+    <AttendanceModal
+      intro={`${event.title}, ${fullDate(event.starts_at)}. Shapers who scanned the code at the door are already ticked.`}
+      people={data.shapers}
+      present={present}
+      onClose={onClose}
+      onSave={async (added, removed) => {
+        if (added.length) {
+          const { error } = await supabase
+            .from('event_attendance')
+            .insert(added.map((profile_id) => ({ event_id: event.id, profile_id, method: 'manual' })))
+          if (error) throw error
+        }
+        if (removed.length) {
+          const { error } = await supabase.from('event_attendance').delete().eq('event_id', event.id).in('profile_id', removed)
+          if (error) throw error
+        }
+        onSaved()
+      }}
+    />
   )
 }
 

@@ -12,7 +12,8 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-006 are live; the app uses the anon key only)
+- Supabase for the database, login and file storage (migrations 001-006 are live, 007 is written but not yet run on the live project; the app uses
+  the anon key only)
 - Deployed on Vercel
 
 ## Design tokens (from design/README.md)
@@ -110,6 +111,10 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/pages/events/`: `Events` (design/Events.dc.html: month calendar, the picked event with RSVPs, check-in QR
   and website toggle, past events), `EventForm`, and `CheckIn` at `/events/check-in/:code`, the link inside the QR
   code, which calls `check_in()` from 003. QR codes come from `qrcode-generator` (no dependencies).
+- `src/pages/meetings/`: `Meetings` (design/Meetings.dc.html: meeting list, the picked meeting's agenda, decisions,
+  attendance and action items, and the decisions register; `?meeting=<id>` opens one), `MeetingForm`, and
+  `shared.ts` with the standard agenda per kind of meeting (the "Templates" button). Action items are rows in `tasks`.
+- `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.
 - Other menu pages still use `src/pages/PlaceholderPage.tsx`

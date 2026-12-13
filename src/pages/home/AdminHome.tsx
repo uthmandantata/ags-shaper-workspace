@@ -339,7 +339,7 @@ function Attention({ data, onNudge }: { data: HomeData; onNudge: (p: Project) =>
       tone: 'amber',
       title: `${m.count} action ${m.count === 1 ? 'item' : 'items'} from the ${m.title} ${m.count === 1 ? 'is' : 'are'} overdue`,
       detail: `Meeting held ${dayMonth(m.held_on)}`,
-      action: { label: 'Open notes', to: '/meetings' },
+      action: { label: 'Open notes', to: `/meetings?meeting=${id}` },
     })
   }
 

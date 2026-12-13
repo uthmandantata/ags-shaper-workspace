@@ -105,3 +105,8 @@ export function weekStart(iso: string = todayIso()): string {
   const day = new Date(`${iso}T12:00:00Z`).getUTCDay() // 0 = Sunday
   return addDays(iso, day === 0 ? -6 : 1 - day)
 }
+
+/** 1 Nov 2026 (always the full date, unlike looseDate) */
+export function dayMonthYear(value: string): string {
+  return parts(toDate(value), { day: 'numeric', month: 'short', year: 'numeric' })
+}

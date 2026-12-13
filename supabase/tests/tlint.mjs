@@ -1,9 +1,9 @@
-// Lint every function 001-005 create. A test only finds a bad table name if it
+// Lint every function 001-005 and 007 create. A test only finds a bad table name if it
 // happens to run that exact line; this reads every line of every function body,
 // including branches no test reaches.
-import { setup } from './run.mjs'
+import { setup, SCHEMA } from './run.mjs'
 import { unqualifiedRelations } from './sqllex.mjs'
-const db = await setup(['001_core.sql', '002_access.sql', '003_modules.sql', '004_elections.sql', '005_storage.sql'])
+const db = await setup(SCHEMA)
 let pass = 0, fail = 0
 const fns = (await db.query(`
   select p.oid::regprocedure::text as sig, l.lanname as lang, p.prosrc as src, coalesce(array_to_string(p.proconfig, ','), '') as config

@@ -10,6 +10,7 @@ import Events from './pages/events/Events'
 import Handover from './pages/Handover'
 import Home from './pages/home/Home'
 import Impact from './pages/Impact'
+import Meetings from './pages/meetings/Meetings'
 import Members from './pages/Members'
 import ProjectBoard from './pages/projects/ProjectBoard'
 import ProjectDetail from './pages/projects/ProjectDetail'
@@ -36,6 +37,7 @@ const built: Record<string, ReactNode> = {
   handover: <Handover />,
   projects: <ProjectBoard />,
   events: <Events />,
+  meetings: <Meetings />,
   impact: <Impact />,
 }
 

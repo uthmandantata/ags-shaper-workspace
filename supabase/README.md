@@ -11,9 +11,10 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `004_elections.sql` | Elections with a secret ballot. Tables and rules only; no screens until after launch. | Tested locally |
 | `005_storage.sql` | File storage buckets (photos, knowledge, resources, evidence, applications, elections) and who can read or upload in each. | Tested locally |
 | `006_seed_demo.sql` | Demo data: all 35 members and their 50 committee roles from `design/members.md`, with made-up `@demo.invalid` emails, plus the projects, meetings, events, partners, resources and handover notes shown in the designs. **Optional, for development only.** Remove it with `remove_demo_data.sql` before the real member list goes in. | Tested locally |
+| `007_meeting_rights.sql` | Only the Secretariat, admins, super admins and committee leads create meetings (see "Decisions from the hub"). Adds an "update" permission level (edit existing items, no add or delete). Doesn't need 006, and is safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (228 checks). Nothing has been run against
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (372 checks). Nothing has been run against
 the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
@@ -23,7 +24,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-create, and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+and 007 create (so run it only after 007), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -115,6 +116,10 @@ Where the permissions table and the "rules that protect people" box on `design/A
   make a super admin the Chair or observer, and refuses to make the Chair or observer of a running election a super
   admin. Super admins get exactly the Shaper view (vote, turnout, published pages, results after close) and never the
   Chair's view.
+- **Meetings** (13 Dec 2026): only the Secretariat, admins, super admins and committee leads create meetings. Leads
+  create them for their own committee. Shapers read every meeting and tick off (or delete) action items they own or
+  created; whoever takes a meeting's notes can still update that meeting. The Impact Office, which the permissions
+  table gives "Edit", can update existing meetings but not create them. (`007_meeting_rights.sql`)
 
 ## Other choices made where the designs leave room
 
