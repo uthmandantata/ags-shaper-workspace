@@ -19,6 +19,9 @@ type Task = {
   committee: { name: string } | null
 }
 
+/** A partner follow-up that is due or overdue, for the relationship owner (design/Partners.dc.html) */
+type FollowUp = { id: string; name: string; next_step: string | null; next_step_due: string }
+
 type MyProject = { id: string; title: string; stage: ProjectStage; health: ProjectHealth; part: string | null }
 type Rsvp = 'going' | 'maybe' | 'not_going'
 
@@ -43,10 +46,10 @@ async function loadMemberHome(profileId: string, hubYear: string | null, current
     : []
 
   if (!current) {
-    return { today, events, rsvps, tasks: [] as Task[], projects: [] as MyProject[], hours: 0, meetingsHeld: 0, meetingsAttended: 0 }
+    return { today, events, rsvps, tasks: [] as Task[], followUps: [] as FollowUp[], projects: [] as MyProject[], hours: 0, meetingsHeld: 0, meetingsAttended: 0 }
   }
 
-  const [tasks, memberOf, owned, hours, meetings] = await Promise.all([
+  const [tasks, memberOf, owned, hours, meetings, followUps] = await Promise.all([
     supabase
       .from('tasks')
       .select('id, title, due_on, project:projects(title), meeting:meetings(title), committee:committees(name)')
@@ -58,6 +61,14 @@ async function loadMemberHome(profileId: string, hubYear: string | null, current
     supabase.from('projects').select('id, title, stage, health').eq('owner_id', profileId).is('deleted_at', null),
     supabase.from('volunteer_hours').select('hours').eq('profile_id', profileId).is('deleted_at', null).gte('worked_on', start),
     supabase.from('meetings').select('id').eq('kind', 'general').is('deleted_at', null).gte('held_on', start).lte('held_on', today),
+    supabase
+      .from('partners')
+      .select('id, name, next_step, next_step_due')
+      .eq('owner_id', profileId)
+      .is('deleted_at', null)
+      .neq('stage', 'past')
+      .lte('next_step_due', today)
+      .order('next_step_due', { ascending: true }),
   ])
 
   const meetingIds = ((must(meetings) ?? []) as { id: string }[]).map((m) => m.id)
@@ -77,6 +88,7 @@ async function loadMemberHome(profileId: string, hubYear: string | null, current
     events,
     rsvps,
     tasks: (must(tasks) ?? []) as unknown as Task[],
+    followUps: (followUps.data ?? []) as FollowUp[],
     projects: [...projects.values()].filter((p) => p.stage !== 'completed').sort((a, b) => a.title.localeCompare(b.title)),
     hours: ((must(hours) ?? []) as { hours: number }[]).reduce((n, r) => n + Number(r.hours), 0),
     meetingsHeld: meetingIds.length,
@@ -121,6 +133,8 @@ export default function MemberHome() {
           {current ? (
             <MyTasks
               tasks={data.tasks}
+              followUps={data.followUps}
+              today={data.today}
               onDone={(id) => act(() => supabase.from('tasks').update({ status: 'done' }).eq('id', id))}
             />
           ) : null}
@@ -164,15 +178,35 @@ export default function MemberHome() {
   )
 }
 
-function MyTasks({ tasks, onDone }: { tasks: Task[]; onDone: (id: string) => void }) {
+function MyTasks({ tasks, followUps, today, onDone }: { tasks: Task[]; followUps: FollowUp[]; today: string; onDone: (id: string) => void }) {
   return (
     <Card className="xl:col-span-2">
       <div className="flex items-center justify-between">
         <h2 className="text-[26px]">My tasks</h2>
-        <span className="text-sm text-muted">{tasks.length} open</span>
+        <span className="text-sm text-muted">{tasks.length + followUps.length} open</span>
       </div>
-      {tasks.length ? (
+      {tasks.length || followUps.length ? (
         <ul className="flex flex-col">
+          {followUps.map((p) => {
+            const overdue = p.next_step_due < today
+            return (
+              <li key={`partner-${p.id}`} className="flex items-center gap-3 border-t border-[#E1E7EF] py-3">
+                <span className="flex size-[22px] flex-none items-center justify-center" aria-hidden="true">
+                  <span className={`size-2.5 rounded-full ${overdue ? 'bg-magenta' : 'bg-blue'}`} />
+                </span>
+                <div className="min-w-0 flex-1 pl-2">
+                  <div className="text-base font-semibold">{p.next_step ?? 'Follow up'}</div>
+                  <div className="text-sm text-muted">Partner follow-up · {p.name}</div>
+                </div>
+                <span className={`whitespace-nowrap text-sm ${overdue ? 'font-semibold text-[#A30D4C]' : 'text-[#3C4C75]'}`}>
+                  {overdue ? `Overdue since ${shortDayMonth(p.next_step_due)}` : 'Due today'}
+                </span>
+                <Link to={`/partners?partner=${p.id}`} className="whitespace-nowrap py-2.5 text-sm font-semibold text-blue no-underline hover:text-navy hover:underline">
+                  See partner
+                </Link>
+              </li>
+            )
+          })}
           {tasks.map((t) => (
             <li key={t.id} className="flex items-center gap-3 border-t border-[#E1E7EF] py-3">
               <button

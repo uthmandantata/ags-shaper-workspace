@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007-010 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-011 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 108 functions in 001-005 and 007-010 it compares this database's
+-- For each of the 109 functions in 001-005 and 007-011 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007-010 give it.
+-- gets the same rights 001-005 and 007-011 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -1057,6 +1057,26 @@ begin
     new.decided_by := old.decided_by;
     new.decided_at := old.decided_at;
     new.decision_note := old.decision_note;
+  end if;
+  return new;
+end;
+$function$$def$),
+    ('public.guard_partner_owner_changes()', 'cf1a626c63968f7278d535a727a24288', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_partner_owner_changes()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() or public.can('partners', 'update') or public.can('partners', 'delete') then
+    return new;
+  end if;
+  -- Only the owner gets this far (partners_update in 003): they may change the follow-up and nothing else.
+  -- Moving to or from the trash is checked by guard_row_changes().
+  if (to_jsonb(new) - array['next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by'])
+     is distinct from (to_jsonb(old) - array['next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by']) then
+    raise exception 'As the relationship owner you can log contacts and set the follow-up. Ask Grants & Partnerships or an admin to change anything else.'
+      using errcode = '42501';
   end if;
   return new;
 end;
@@ -2316,6 +2336,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007-010.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-011.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

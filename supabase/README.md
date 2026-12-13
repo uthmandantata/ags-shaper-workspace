@@ -15,9 +15,10 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `008_knowledge.sql` | The knowledge base page: nobody approves their own upload, approvers can decline an upload (it goes to the trash), and the "On website" switch adds an approved PDF or Word file to Website resources as a draft (see "Decisions from the hub"). Needs 007. Doesn't need 006, and is safe to run more than once. | Tested locally |
 | `009_knowledge_approvers.sql` | Only admins, super admins, the Secretariat and the Communications lead and co-lead approve knowledge base uploads (see "Decisions from the hub"). Needs 008. Safe to run more than once. | Tested locally |
 | `010_website_resources.sql` | Admins add, update, delete and publish every type of website resource (see "Other choices"), and `public_resources()`, the live resources for the public website's Resources page (see "Public website"). Doesn't need 006. Safe to run more than once. | Tested locally |
+| `011_partners.sql` | A partner's relationship owner whose roles only give "view" (or nothing) on partners logs contacts and sets the follow-up (next step and due date), and can't change anything else (see "Other choices"). Doesn't need 006. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (519 checks). Nothing has been run against
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (595 checks). Nothing has been run against
 the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
@@ -27,7 +28,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-007 to 010 create (so run it only after 010), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007 to 011 create (so run it only after 011), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -139,7 +140,11 @@ Where the permissions table and the "rules that protect people" box on `design/A
 
 Each of these is a small change if the hub wants it the other way.
 
-- **Partners**: a partner's relationship owner can update it and log contacts even if their role only gives "view".
+- **Partners**: a partner's relationship owner can log contacts and set the follow-up (next step and due date) even if
+  their role only gives "view" or nothing, as the design's "Log contact" and "Set follow-up" buttons suggest. Changing
+  anything else (name, stage, owner, contact, links, agreement) needs "update" on partners: admins, super admins,
+  Grants & Partnerships and Legal (`011_partners.sql`; 003 let the owner change every column). Owners see only their
+  own partners unless their roles give "view", and get the Partners menu item for them.
 - **Admins add, update, delete and publish** every kind of website resource (`010_website_resources.sql`), as the
   admin card on the access page says ("Add, update and delete across the workspace and website resources", "Approve
   uploads and website changes"), and can show events on the website. The per-type table only lists admins for some

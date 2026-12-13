@@ -343,14 +343,14 @@ function Attention({ data, onNudge }: { data: HomeData; onNudge: (p: Project) =>
     })
   }
 
-  // Partner follow-ups due within a week, or overdue
+  // Partner follow-ups due within a week, or overdue (overdue ones in magenta)
   for (const p of data.partners) {
     items.push({
       key: `partner-${p.id}`,
-      tone: 'blue',
+      tone: p.next_step_due < data.today ? 'magenta' : 'blue',
       title: `${p.name}: ${p.next_step ?? 'follow up'}, ${dueText(p.next_step_due, data.today)}`,
-      detail: `Partner owner: ${name(p.owner_id)}`,
-      action: { label: 'See partner', to: '/partners' },
+      detail: `Partner owner: ${p.owner_id === me.profileId ? 'You' : name(p.owner_id)}`,
+      action: { label: 'See partner', to: `/partners?partner=${p.id}` },
     })
   }
 

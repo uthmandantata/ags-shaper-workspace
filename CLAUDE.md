@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-006 are live, 007-010 are written but not yet run on the live project; the app uses
+- Supabase for the database, login and file storage (migrations 001-006 are live, 007-011 are written but not yet run on the live project; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -123,6 +123,12 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
   `ResourceEditor` (the inline "Add a resource" panel), `PillButton`, and `shared.ts` with the rights, which mirror the
   website_resources policies in 003 and `resource_can()` in 010 (`resourceCan()` in `src/lib/access.ts`).
   `public_resources()` in 010 is the public site's read; the public page itself isn't built here.
+- `src/pages/partners/`: `Partners` (design/Partners.dc.html: stage cards that filter, the partner table with owner,
+  last contact, next step and due date, overdue in red, and the picked partner's profile with history; `?partner=<id>`
+  opens one), `PartnerForms` (Add / Edit partner, Log contact, Set follow-up), and `shared.ts` with the rights, which
+  mirror the partners and partner_interactions policies in 003 and the owner guard in 011 (owners without edit rights
+  only log contacts and set the follow-up). `me.ownsPartner` gives owners the menu item. Due and overdue follow-ups
+  show on the owner's Home page (`MemberHome` "My tasks"; `AdminHome` "Needs your attention").
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

@@ -26,6 +26,8 @@ export type Me = {
   hasHandoverNote: boolean
   /** Picked as a reviewer for a recruitment intake */
   isReviewer: boolean
+  /** The relationship owner of at least one partner (they see and follow up their own partners) */
+  ownsPartner: boolean
 }
 
 const LEAD_ROLES: CommitteeRole[] = ['lead', 'co-lead', 'chair']
@@ -90,14 +92,15 @@ export function canSeeNav(me: Me, id: string): boolean {
     // Roles who add or publish website resources. Everyone else reads them on the public site.
     case 'website':
       return isAdmin(me) || inCommittee(me, 'communications') || inCommittee(me, 'impact-office') || isLeadOfAny(me)
-    // Every role with "view" or more on partners in the permissions table
+    // Every role with "view" or more on partners in the permissions table, plus relationship owners (partners_select in 003)
     case 'partners':
       return (
         isAdmin(me) ||
         isLeadOfAny(me) ||
         ['communications', 'secretariat', 'impact-office', 'finance', 'grants-partnerships', 'legal'].some((s) =>
           inCommittee(me, s),
-        )
+        ) ||
+        (isCurrentShaper(me) && me.ownsPartner)
       )
     // "Super admins only" (design/Access.dc.html)
     case 'access':

@@ -39,7 +39,7 @@ async function loadMe(userId: string): Promise<Me | null> {
   const { data: hubYear, error: yearError } = await supabase.rpc('current_hub_year')
   if (yearError) throw yearError
 
-  const [memberships, notes, reviewer] = await Promise.all([
+  const [memberships, notes, reviewer, owned] = await Promise.all([
     supabase
       .from('committee_memberships')
       .select('committee_id, role, title, committee:committees(id, slug, name, sort_order)')
@@ -51,6 +51,7 @@ async function loadMe(userId: string): Promise<Me | null> {
       .eq('hub_year', hubYear as string)
       .or(`holder_id.eq.${profile.id},next_holder_id.eq.${profile.id}`),
     supabase.from('recruitment_reviewers').select('intake_id', { count: 'exact', head: true }).eq('profile_id', profile.id),
+    supabase.from('partners').select('id', { count: 'exact', head: true }).eq('owner_id', profile.id).is('deleted_at', null),
   ])
   if (memberships.error) throw memberships.error
 
@@ -64,6 +65,7 @@ async function loadMe(userId: string): Promise<Me | null> {
     hubYear: (hubYear as string) ?? null,
     hasHandoverNote: (notes.count ?? 0) > 0,
     isReviewer: (reviewer.count ?? 0) > 0,
+    ownsPartner: (owned.count ?? 0) > 0,
   }
 }
 
