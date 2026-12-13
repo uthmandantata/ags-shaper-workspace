@@ -14,9 +14,10 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `007_meeting_rights.sql` | Only the Secretariat, admins, super admins and committee leads create meetings (see "Decisions from the hub"). Adds an "update" permission level (edit existing items, no add or delete). Doesn't need 006, and is safe to run more than once. | Tested locally |
 | `008_knowledge.sql` | The knowledge base page: nobody approves their own upload, approvers can decline an upload (it goes to the trash), and the "On website" switch adds an approved PDF or Word file to Website resources as a draft (see "Decisions from the hub"). Needs 007. Doesn't need 006, and is safe to run more than once. | Tested locally |
 | `009_knowledge_approvers.sql` | Only admins, super admins, the Secretariat and the Communications lead and co-lead approve knowledge base uploads (see "Decisions from the hub"). Needs 008. Safe to run more than once. | Tested locally |
+| `010_website_resources.sql` | Admins add, update, delete and publish every type of website resource (see "Other choices"), and `public_resources()`, the live resources for the public website's Resources page (see "Public website"). Doesn't need 006. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (465 checks). Nothing has been run against
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (519 checks). Nothing has been run against
 the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
@@ -26,7 +27,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-007, 008 and 009 create (so run it only after 009), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007 to 010 create (so run it only after 010), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -139,8 +140,12 @@ Where the permissions table and the "rules that protect people" box on `design/A
 Each of these is a small change if the hub wants it the other way.
 
 - **Partners**: a partner's relationship owner can update it and log contacts even if their role only gives "view".
-- **Admins can publish** every kind of website resource and can show events on the website ("Approve uploads and
-  website changes" on the access page). The per-type table only lists admins for annual reports.
+- **Admins add, update, delete and publish** every kind of website resource (`010_website_resources.sql`), as the
+  admin card on the access page says ("Add, update and delete across the workspace and website resources", "Approve
+  uploads and website changes"), and can show events on the website. The per-type table only lists admins for some
+  types; 003 let them publish and delete but not add.
+- **Restoring a live website resource** from the trash brings it back as a draft, so nothing goes back on the public
+  site without someone pressing Publish. (The Website resources page does this; the database allows either.)
 - **Editing a live website resource** without publish rights sends it back to "awaiting approval", which takes it off
   the public Resources page until someone approves it.
 - **Elections**: there is an extra `draft` status before nominations so the Chair can set things up. "Close voting
@@ -163,6 +168,19 @@ Each of these is a small change if the hub wants it the other way.
 The public site reads two things with the anon key: live website resources and events marked "show on the public
 website". It must name the columns it needs (`select=id,title,...`), because the anon key can only read the public
 columns. `select=*` will be refused.
+
+For the Resources page, use `public_resources()` (`010_website_resources.sql`) rather than the table. It returns only
+live resources with a file, newest first, with just the public columns: `id, type, title, description, file_path,
+file_type, cover_path, published_at`. Pass a type to get one kind:
+
+```js
+const { data } = await supabase.rpc('public_resources')                              // everything live
+const { data: news } = await supabase.rpc('public_resources', { p_type: 'newsletter' })  // newsletters only
+```
+
+Over plain HTTP: `POST <project url>/rest/v1/rpc/public_resources` with the `apikey` header set to the anon key and a
+JSON body (`{}` or `{"p_type": "newsletter"}`). `file_path` and `cover_path` are paths in the public `resources`
+bucket, so a file's address is `<project url>/storage/v1/object/public/resources/<file_path>`.
 
 ## Things to set up in the Supabase dashboard
 

@@ -301,26 +301,27 @@ export const canVerifyImpact = (me: Me) => isAdmin(me) || inCommittee(me, 'impac
 export type ResourceType = 'newsletter' | 'project_report' | 'annual_report' | 'other'
 export const RESOURCE_TYPES: ResourceType[] = ['newsletter', 'project_report', 'annual_report', 'other']
 
-/** resource_can() from 003_modules.sql: the per-type table for website resources in design/Access.dc.html */
-export function resourceCan(me: Me, type: ResourceType, action: 'add' | 'update' | 'delete' | 'publish'): boolean {
+export type ResourceAction = 'add' | 'update' | 'delete' | 'publish'
+
+/**
+ * resource_can() from 010_website_resources.sql: the per-type table for website resources in design/Access.dc.html.
+ * Admins and super admins can do everything with every type.
+ */
+export function resourceCan(me: Me, type: ResourceType, action: ResourceAction): boolean {
   if (!me.workspaceRole) return false
-  if (isSuperAdmin(me)) return true
-  if (action === 'publish' && isAdmin(me)) return true
+  if (isAdmin(me)) return true
   const comms = inCommittee(me, 'communications')
   const impact = inCommittee(me, 'impact-office')
   switch (type) {
     case 'newsletter':
     case 'other':
-      return action === 'delete' ? comms || isAdmin(me) : comms
+      return comms
     case 'project_report':
       if (action === 'add') return impact || isLeadOfAny(me)
-      if (action === 'update') return impact
-      if (action === 'delete') return impact || isAdmin(me)
-      return impact || comms
+      if (action === 'publish') return impact || comms
+      return impact
     case 'annual_report':
-      if (action === 'add' || action === 'update') return impact
-      if (action === 'delete') return isAdmin(me)
-      return false
+      return (action === 'add' || action === 'update') && impact
   }
 }
 

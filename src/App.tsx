@@ -11,6 +11,7 @@ import Handover from './pages/Handover'
 import Home from './pages/home/Home'
 import Impact from './pages/Impact'
 import Knowledge from './pages/knowledge/Knowledge'
+import Website from './pages/website/Website'
 import Meetings from './pages/meetings/Meetings'
 import Members from './pages/Members'
 import ProjectBoard from './pages/projects/ProjectBoard'
@@ -41,6 +42,7 @@ const built: Record<string, ReactNode> = {
   meetings: <Meetings />,
   impact: <Impact />,
   knowledge: <Knowledge />,
+  website: <Website />,
 }
 
 const router = createBrowserRouter([

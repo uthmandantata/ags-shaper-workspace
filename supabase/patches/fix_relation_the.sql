@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007-009 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-010 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 107 functions in 001-005 and 007-009 it compares this database's
+-- For each of the 108 functions in 001-005 and 007-010 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007-009 give it.
+-- gets the same rights 001-005 and 007-010 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -1882,6 +1882,21 @@ AS $function$
     from public.projects p where p.id = p_project
   ), false);
 $function$$def$),
+    ('public.public_resources(text)', '73bd3ac5855f207eac1c79103f532c60', true, true,
+$def$CREATE OR REPLACE FUNCTION public.public_resources(p_type text DEFAULT NULL::text)
+ RETURNS TABLE(id uuid, type text, title text, description text, file_path text, file_type text, cover_path text, published_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select r.id, r.type, r.title, r.description, r.file_path, r.file_type, r.cover_path, r.published_at
+  from public.website_resources r
+  where r.status = 'live'
+    and r.deleted_at is null
+    and r.file_path is not null
+    and (p_type is null or r.type = p_type)
+  order by r.published_at desc nulls last, r.title;
+$function$$def$),
     ('public.publish_campaign_pages(uuid)', '97ad56ba260eb07e9c2c37194d8f5de5', false, true,
 $def$CREATE OR REPLACE FUNCTION public.publish_campaign_pages(p_election uuid)
  RETURNS integer
@@ -1961,7 +1976,7 @@ begin
   return v_id;
 end;
 $function$$def$),
-    ('public.resource_can(text,text)', 'c599d2d54402d96b866fbdaf04e22e49', false, true,
+    ('public.resource_can(text,text)', '2533ee7102e48aeb1f7f9dc2d5cc5175', false, true,
 $def$CREATE OR REPLACE FUNCTION public.resource_can(p_type text, p_action text)
  RETURNS boolean
  LANGUAGE sql
@@ -1971,25 +1986,24 @@ AS $function$
   select case
     when public.current_profile_id() is null then false
     when public.is_super_admin() then true
-    when p_action = 'publish' and public.is_admin() then true
+    when public.is_admin() and p_type in ('newsletter', 'project_report', 'annual_report', 'other')
+         and p_action in ('add', 'update', 'delete', 'publish') then true
     when p_type in ('newsletter', 'other') then case p_action
       when 'add'     then public.has_committee_role('communications')
       when 'update'  then public.has_committee_role('communications')
-      when 'delete'  then public.has_committee_role('communications') or public.is_admin()
+      when 'delete'  then public.has_committee_role('communications')
       when 'publish' then public.has_committee_role('communications')
       else false end
     when p_type = 'project_report' then case p_action
       when 'add'     then public.has_committee_role('impact-office') or public.is_lead_of_any()   -- leads: as a draft
       when 'update'  then public.has_committee_role('impact-office')
-      when 'delete'  then public.has_committee_role('impact-office') or public.is_admin()
+      when 'delete'  then public.has_committee_role('impact-office')
       when 'publish' then public.has_committee_role('impact-office') or public.has_committee_role('communications')
       else false end
     when p_type = 'annual_report' then case p_action
       when 'add'     then public.has_committee_role('impact-office')
       when 'update'  then public.has_committee_role('impact-office')
-      when 'delete'  then public.is_admin()
-      when 'publish' then false                                         -- admins, handled above
-      else false end
+      else false end                                                    -- delete and publish: admins, above
     else false
   end;
 $function$$def$),
@@ -2302,6 +2316,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007-009.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-010.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

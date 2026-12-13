@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-006 are live, 007-009 are written but not yet run on the live project; the app uses
+- Supabase for the database, login and file storage (migrations 001-006 are live, 007-010 are written but not yet run on the live project; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -118,6 +118,11 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
   files table with search and the "On website" switch), `UploadForm`, `GuideModal`, `WebsiteSwitch` (the switch,
   through `knowledge_to_website()` and `knowledge_off_website()` from 008). `resourceCan()`, `canApproveKnowledge()`
   and `websiteTypesFor()` in `src/lib/access.ts` mirror 003, 008 and 009.
+- `src/pages/website/`: `Website` (design/Website.dc.html: stats, type filters, the resources table with Edit,
+  Publish / Unpublish / Submit for approval and Delete, and the trash with Restore and super admins' Delete for good),
+  `ResourceEditor` (the inline "Add a resource" panel), `PillButton`, and `shared.ts` with the rights, which mirror the
+  website_resources policies in 003 and `resource_can()` in 010 (`resourceCan()` in `src/lib/access.ts`).
+  `public_resources()` in 010 is the public site's read; the public page itself isn't built here.
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

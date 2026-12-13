@@ -1,4 +1,4 @@
-// reset_all.sql: 001-009, then reset, then 001-009 again on the same database
+// reset_all.sql: 001-010, then reset, then 001-010 again on the same database
 import { blank, runFile, migration, ALL, RESET } from './run.mjs'
 import fs from 'fs'
 const db = await blank()
@@ -18,7 +18,7 @@ const counts = `select (select count(*) from pg_class x join pg_namespace n on n
 // On an error the SQL editor throws the transaction away; PGlite keeps it open, so roll it back here
 const reset = async () => { try { await db.exec(fs.readFileSync(RESET, 'utf8')) } catch (e) { await db.exec('rollback'); throw e } }
 
-console.log('-- first run of 001-009')
+console.log('-- first run of 001-010')
 for (const f of ALL) await runFile(db, migration(f), f)
 const before = await val(counts)
 console.log('  tables+sequences / functions / types / auth.users triggers / storage policies / buckets: ' + before)
@@ -60,7 +60,7 @@ await db.exec(`alter extension pgcrypto drop function public.ext_owned(); drop f
 console.log('-- reset again on a clean database (nothing to remove)')
 try { await reset(); pass++; console.log('  pass  reset_all.sql ran twice') } catch (e) { fail++; console.log('**FAIL  second reset: ' + e.message) }
 
-console.log('-- second run of 001-009')
+console.log('-- second run of 001-010')
 for (const f of ALL) await runFile(db, migration(f), f)
 // Same as the first run, plus the one storage policy and one bucket that aren't ours
 const [t, fn, ty, tg, pol, bk] = before.split('/').map(Number)
