@@ -51,6 +51,12 @@ export const isLeadOf = (me: Me, committeeId: string) =>
 /** The Curator alone (lead of Curatorship), as in is_the_curator() */
 export const isTheCurator = (me: Me) => inCommittee(me, 'curatorship', ['lead'])
 
+/** can_see_handover(): the whole handover table (admins, Secretariat and committee leads) */
+export const canSeeAllHandover = (me: Me) => isAdmin(me) || isLeadOfAny(me) || inCommittee(me, 'secretariat')
+
+/** can_manage_handover(): admins and the Curators (lead and co-lead of Curatorship) */
+export const canManageHandover = (me: Me) => isAdmin(me) || inCommittee(me, 'curatorship', ['lead', 'co-lead'])
+
 /** Members area: add new members (admins, Secretariat manage; Elections edit) */
 export const canAddMembers = (me: Me) =>
   isAdmin(me) || inCommittee(me, 'secretariat') || inCommittee(me, 'elections')

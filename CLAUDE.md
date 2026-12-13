@@ -104,6 +104,9 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/pages/projects/`: `ProjectBoard` (design/Projects.dc.html), `ProjectDetail` at `/projects/:id`
   (design/ProjectDetail.dc.html), plus the shared project and impact forms
 - `src/pages/Impact.tsx`: design/Impact.dc.html
+- `src/pages/Handover.tsx`: design/Handover.dc.html (handover table, readiness, the note editor and hub-owned
+  accounts). `canSeeAllHandover()` and `canManageHandover()` in `src/lib/access.ts` mirror `can_see_handover()` and
+  `can_manage_handover()` in 003.
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.
 - Other menu pages still use `src/pages/PlaceholderPage.tsx`

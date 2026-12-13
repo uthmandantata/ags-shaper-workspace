@@ -5,6 +5,7 @@ import RequireAuth from './auth/RequireAuth'
 import AppShell from './components/AppShell'
 import { canSeeNav } from './lib/access'
 import { navItems } from './nav'
+import Handover from './pages/Handover'
 import Home from './pages/home/Home'
 import Impact from './pages/Impact'
 import Members from './pages/Members'
@@ -30,6 +31,7 @@ function RequireNav({ id, children }: { id: string; children: ReactNode }) {
 const built: Record<string, ReactNode> = {
   home: <Home />,
   members: <Members />,
+  handover: <Handover />,
   projects: <ProjectBoard />,
   impact: <Impact />,
 }
