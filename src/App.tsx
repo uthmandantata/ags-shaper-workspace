@@ -13,6 +13,7 @@ import Impact from './pages/Impact'
 import Knowledge from './pages/knowledge/Knowledge'
 import Website from './pages/website/Website'
 import Partners from './pages/partners/Partners'
+import Recruitment from './pages/recruitment/Recruitment'
 import Meetings from './pages/meetings/Meetings'
 import Members from './pages/Members'
 import ProjectBoard from './pages/projects/ProjectBoard'
@@ -21,6 +22,7 @@ import NotFound from './pages/NotFound'
 import PlaceholderPage from './pages/PlaceholderPage'
 import Login from './pages/auth/Login'
 import ResetPassword from './pages/auth/ResetPassword'
+import Apply from './pages/apply/Apply'
 
 /** Pages someone's roles don't cover show a short notice instead (the database refuses the data anyway) */
 function RequireNav({ id, children }: { id: string; children: ReactNode }) {
@@ -45,11 +47,14 @@ const built: Record<string, ReactNode> = {
   knowledge: <Knowledge />,
   website: <Website />,
   partners: <Partners />,
+  recruitment: <Recruitment />,
 }
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/reset-password', element: <ResetPassword /> },
+  // The public application form: no login (014_apply.sql)
+  { path: '/apply', element: <Apply /> },
   {
     element: <RequireAuth />,
     children: [

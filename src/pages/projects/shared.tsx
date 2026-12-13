@@ -27,7 +27,7 @@ export async function loadCommittees(): Promise<Committee[]> {
 
 type TrashTable =
   | 'projects' | 'project_updates' | 'tasks' | 'impact_measures' | 'events' | 'meetings' | 'meeting_decisions'
-  | 'knowledge_files' | 'website_resources' | 'partners' | 'partner_interactions'
+  | 'knowledge_files' | 'website_resources' | 'partners' | 'partner_interactions' | 'applicants'
 
 /** Deleting moves a row to the trash for 30 days (the database checks who may) */
 export async function moveToTrash(table: TrashTable, id: string): Promise<void> {

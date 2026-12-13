@@ -8,7 +8,7 @@ import { must, useAsync } from '../../lib/useAsync'
 import { loadPeople, selectClass } from '../projects/shared'
 import { INTERACTION_KINDS, STAGES, canEditPartner, type InteractionKind, type Partner, type PartnerStage } from './shared'
 
-// The Add / Edit partner form, "Log contact" and "Set follow-up" (design/Partners.dc.html).
+// The Add / Edit partner form, "Log contact", "Set follow-up" and the owner's "Change stage" (design/Partners.dc.html).
 
 /** Runs a write and turns "0 rows changed" (RLS said no) into an error */
 async function write(run: () => PromiseLike<{ error: unknown; count?: number | null }>) {
@@ -335,6 +335,47 @@ export function FollowUpModal({ partner, onClose, onSaved }: { partner: Partner;
             Cancel
           </Button>
         </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** A relationship owner without edit rights moves their partner to another stage (013_partner_owner_stage.sql) */
+export function StageModal({ partner, onClose, onSaved }: { partner: Partner; onClose: () => void; onSaved: (message: string) => void }) {
+  const [stage, setStage] = useState<PartnerStage>(partner.stage)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (stage === partner.stage) return onClose()
+    setBusy(true)
+    setError(null)
+    try {
+      await write(() => supabase.from('partners').update({ stage }, { count: 'exact' }).eq('id', partner.id))
+      onSaved(`${partner.name} is now ${STAGES.find((s) => s.id === stage)?.label.toLowerCase() ?? stage}.`)
+    } catch (err) {
+      setError(friendlyError(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={`Change the stage of ${partner.name}`} open onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <Field label="Stage">
+          {(id) => (
+            <select id={id} value={stage} onChange={(e) => setStage(e.target.value as PartnerStage)} className={selectClass}>
+              {STAGES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+        <FormButtons busy={busy} label="Save stage" busyLabel="Saving…" onCancel={onClose} />
       </form>
     </Modal>
   )

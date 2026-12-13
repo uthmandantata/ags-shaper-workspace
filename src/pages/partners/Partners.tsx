@@ -10,12 +10,13 @@ import { supabase } from '../../lib/supabase'
 import { must, useAsync } from '../../lib/useAsync'
 import { openKnowledgeFile } from '../knowledge/shared'
 import { ConfirmTrash, LinkButton } from '../projects/shared'
-import { FollowUpModal, LogContactModal, PartnerModal } from './PartnerForms'
+import { FollowUpModal, LogContactModal, PartnerModal, StageModal } from './PartnerForms'
 import {
   INTERACTION_COLUMNS,
   PARTNER_COLUMNS,
   STAGES,
   canAddPartner,
+  canChangeStageOnly,
   canDeletePartner,
   canEditPartner,
   canLogContact,
@@ -35,7 +36,7 @@ import {
 // Who the hub works with, who owns each relationship, and what happens next. The database decides who sees and
 // changes what (partners and partner_interactions policies in 003_modules.sql, the owner guard in 011_partners.sql):
 // people with "view" or more on partners see them all; a relationship owner sees their own partners, logs contacts
-// and sets the follow-up; Grants & Partnerships, Legal, admins and super admins add, edit and delete.
+// sets the follow-up and changes the stage (013); Grants & Partnerships, Legal, admins and super admins add, edit and delete.
 
 async function loadPartners() {
   const [partners, history] = await Promise.all([
@@ -53,6 +54,7 @@ type Dialog =
   | { kind: 'edit'; partner: Partner }
   | { kind: 'log'; partner: Partner }
   | { kind: 'follow'; partner: Partner }
+  | { kind: 'stage'; partner: Partner }
   | { kind: 'delete'; partner: Partner }
   | { kind: 'remove-entry'; entry: Interaction }
 
@@ -234,6 +236,7 @@ export default function Partners() {
       {dialog?.kind === 'add' ? <PartnerModal partner={null} onClose={() => setDialog(null)} onSaved={(id, m) => done(m, id)} /> : null}
       {dialog?.kind === 'edit' ? <PartnerModal partner={dialog.partner} onClose={() => setDialog(null)} onSaved={(id, m) => done(m, id)} /> : null}
       {dialog?.kind === 'log' ? <LogContactModal partner={dialog.partner} onClose={() => setDialog(null)} onSaved={(m) => done(m)} /> : null}
+      {dialog?.kind === 'stage' ? <StageModal partner={dialog.partner} onClose={() => setDialog(null)} onSaved={(m) => done(m)} /> : null}
       {dialog?.kind === 'follow' ? <FollowUpModal partner={dialog.partner} onClose={() => setDialog(null)} onSaved={(m) => done(m)} /> : null}
       <ConfirmTrash
         open={dialog?.kind === 'delete'}
@@ -381,12 +384,17 @@ function Profile({
         <p className="border-t border-[#E1E7EF] pt-2.5 text-[15px] text-muted">No contact logged yet.</p>
       )}
 
-      {canLogContact(me, p) || canSetFollowUp(me, p) ? (
+      {canLogContact(me, p) || canSetFollowUp(me, p) || canChangeStageOnly(me, p) ? (
         <div className="flex flex-wrap gap-2.5">
           {canLogContact(me, p) ? <Button onClick={() => onDialog({ kind: 'log', partner: p })}>Log contact</Button> : null}
           {canSetFollowUp(me, p) ? (
             <Button variant="secondary" onClick={() => onDialog({ kind: 'follow', partner: p })}>
               Set follow-up
+            </Button>
+          ) : null}
+          {canChangeStageOnly(me, p) ? (
+            <Button variant="secondary" onClick={() => onDialog({ kind: 'stage', partner: p })}>
+              Change stage
             </Button>
           ) : null}
         </div>

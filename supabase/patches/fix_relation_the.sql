@@ -1,12 +1,12 @@
 -- =====================================================================
--- fix_relation_the.sql: put back the functions from 001-005 and 007-011 that differ
+-- fix_relation_the.sql: put back the functions from 001-005 and 007-014 that differ
 -- on this database, without touching any table or data.
 --
--- For each of the 109 functions in 001-005 and 007-011 it compares this database's
+-- For each of the 123 functions in 001-005 and 007-014 it compares this database's
 -- copy with the files. Only a function whose body differs (or is missing) is
 -- replaced with the version from the files. Functions that already match are
 -- left alone. Existing rights on a replaced function are kept; a missing one
--- gets the same rights 001-005 and 007-011 give it.
+-- gets the same rights 001-005 and 007-014 give it.
 --
 -- Run check_functions.sql first to see what this will change. All of it runs
 -- in one transaction: if anything fails, nothing changes.
@@ -133,6 +133,40 @@ begin
   return new;
 end;
 $function$$def$),
+    ('public.applicant_stage_move_ok(text,text)', '0706ba278d7f0ff5a491716dcb762e3e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.applicant_stage_move_ok(p_from text, p_to text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case p_from
+    when 'applied'      then p_to in ('interview', 'on_hold', 'declined', 'not_eligible')
+    when 'reviewed'     then p_to in ('interview', 'on_hold', 'declined', 'not_eligible')
+    when 'interview'    then p_to in ('offer', 'on_hold', 'declined')
+    when 'offer'        then p_to in ('declined')
+    when 'on_hold'      then p_to in ('interview', 'declined', 'not_eligible')
+    when 'declined'     then p_to in ('on_hold')
+    when 'not_eligible' then p_to in ('applied')
+    else false
+  end;
+$function$$def$),
+    ('public.application_window()', 'f6585b439544d0e5e91d8e1ef188085c', true, true,
+$def$CREATE OR REPLACE FUNCTION public.application_window()
+ RETURNS TABLE(id uuid, name text, opens_on date, closes_on date, is_open boolean, max_age smallint, must_live_in_abuja boolean, form_questions jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with today as (select (now() at time zone 'Africa/Lagos')::date as d)
+  select case when o then i.id end, i.name, i.opens_on, i.closes_on, o, i.max_age, i.must_live_in_abuja,
+         case when o then i.form_questions end
+  from public.recruitment_intakes i, today t,
+       lateral (select t.d between i.opens_on and i.closes_on as o) x
+  where t.d <= i.closes_on
+  order by o desc, i.opens_on
+  limit 1;
+$function$$def$),
     ('public.approve_super_admin(uuid)', '83ce522d776b02683b62cb58691ca240', false, true,
 $def$CREATE OR REPLACE FUNCTION public.approve_super_admin(p_request uuid)
  RETURNS text
@@ -167,6 +201,25 @@ begin
   end if;
   return 'waiting for second approval';
 end;
+$function$$def$),
+    ('public.assignment_problem(uuid,uuid)', 'afd8c3a843863dc5f1ba78a815da8e09', false, true,
+$def$CREATE OR REPLACE FUNCTION public.assignment_problem(p_applicant uuid, p_reviewer uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case
+    when a.id is null or a.deleted_at is not null then 'This applicant is no longer in the pipeline.'
+    when a.stage in ('not_eligible', 'joined') then 'Only eligible applicants still in the pipeline get reviewers.'
+    when not public.is_current_shaper_profile(p_reviewer) then 'Only current Shapers can review applicants.'
+    when not exists (select 1 from public.recruitment_reviewers r
+                     where r.intake_id = a.intake_id and r.profile_id = p_reviewer)
+      then 'Pick this person as a reviewer for the intake first.'
+    else null
+  end
+  from (select 1) x
+  left join public.applicants a on a.id = p_applicant;
 $function$$def$),
     ('public.can(text,text,uuid,uuid)', '787e8aceb83248bbf62cd301b5df88ca', false, true,
 $def$CREATE OR REPLACE FUNCTION public.can(p_area text, p_action text, p_committee uuid DEFAULT NULL::uuid, p_owner uuid DEFAULT NULL::uuid)
@@ -544,6 +597,15 @@ begin
   return new;
 end;
 $function$$def$),
+    ('public.criterion_has_scores(uuid)', '72eb7d947b2d97e42e1da2453a6bf605', false, true,
+$def$CREATE OR REPLACE FUNCTION public.criterion_has_scores(p_criterion uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (select 1 from public.applicant_review_scores where criterion_id = p_criterion);
+$function$$def$),
     ('public.current_hub_year()', '099860d3c3b8dac9b0643ca83b1470d8', true, true,
 $def$CREATE OR REPLACE FUNCTION public.current_hub_year()
  RETURNS text
@@ -703,6 +765,57 @@ AS $function$
     from public.events e where e.id = p_event
   ), false);
 $function$$def$),
+    ('public.guard_applicant_changes()', '9f16b9f9fffdddc010f765e59f084e3d', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_applicant_changes()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  if (to_jsonb(new) - array['stage', 'is_eligible', 'updated_at', 'deleted_at', 'deleted_by'])
+     is distinct from (to_jsonb(old) - array['stage', 'is_eligible', 'updated_at', 'deleted_at', 'deleted_by']) then
+    raise exception 'An application stays as the applicant sent it. Only its stage can change.' using errcode = '42501';
+  end if;
+  if new.stage is distinct from old.stage then
+    if new.stage = 'joined' then
+      raise exception 'Use "Mark as joined", so their member profile is created.' using errcode = '42501';
+    end if;
+    if not public.applicant_stage_move_ok(old.stage, new.stage) then
+      raise exception 'An applicant cannot move from % to %.', replace(old.stage, '_', ' '), replace(new.stage, '_', ' ')
+        using errcode = '42501';
+    end if;
+  end if;
+  -- Eligibility follows the stage: the age and Abuja check, or a recruiter's decision
+  new.is_eligible := case
+    when new.stage = 'not_eligible' then false
+    when old.stage = 'not_eligible' then true
+    else old.is_eligible
+  end;
+  return new;
+end;
+$function$$def$),
+    ('public.guard_assignment()', 'c3f9bf12f91696baa20786031cdd843e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_assignment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_problem text;
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  v_problem := public.assignment_problem(new.applicant_id, new.reviewer_id);
+  if v_problem is not null then
+    raise exception '%', v_problem;
+  end if;
+  return new;
+end;
+$function$$def$),
     ('public.guard_candidate()', '27d608fc562389f1b325be7ccc9084fa', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_candidate()
  RETURNS trigger
@@ -807,6 +920,20 @@ begin
   end if;
 
   raise exception 'You cannot change this campaign page.' using errcode = '42501';
+end;
+$function$$def$),
+    ('public.guard_criterion_delete()', 'ac98248d458d6187111dfb27772a1948', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_criterion_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  -- Deleting a whole intake (the SQL editor) removes its criteria through the cascade, as the table owner
+  if not public.is_trusted_session() and public.criterion_has_scores(old.id) then
+    raise exception 'Reviewers have already scored "%". Rename it instead of removing it.', old.label;
+  end if;
+  return old;
 end;
 $function$$def$),
     ('public.guard_election()', 'fb8669898175a406b26fbd1cb5317eef', false, true,
@@ -1061,7 +1188,7 @@ begin
   return new;
 end;
 $function$$def$),
-    ('public.guard_partner_owner_changes()', 'cf1a626c63968f7278d535a727a24288', false, true,
+    ('public.guard_partner_owner_changes()', '8ab7fbcf82aa4427fb54ac5a815f9aba', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_partner_owner_changes()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1071,11 +1198,11 @@ begin
   if public.is_trusted_session() or public.can('partners', 'update') or public.can('partners', 'delete') then
     return new;
   end if;
-  -- Only the owner gets this far (partners_update in 003): they may change the follow-up and nothing else.
+  -- Only the owner gets this far (partners_update in 003): they may change the stage and the follow-up, nothing else.
   -- Moving to or from the trash is checked by guard_row_changes().
-  if (to_jsonb(new) - array['next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by'])
-     is distinct from (to_jsonb(old) - array['next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by']) then
-    raise exception 'As the relationship owner you can log contacts and set the follow-up. Ask Grants & Partnerships or an admin to change anything else.'
+  if (to_jsonb(new) - array['stage', 'next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by'])
+     is distinct from (to_jsonb(old) - array['stage', 'next_step', 'next_step_due', 'updated_at', 'deleted_at', 'deleted_by']) then
+    raise exception 'As the relationship owner you can change the stage, log contacts and set the follow-up. Ask Grants & Partnerships or an admin to change anything else.'
       using errcode = '42501';
   end if;
   return new;
@@ -1199,6 +1326,44 @@ begin
   return new;
 end;
 $function$$def$),
+    ('public.guard_review_submit()', '8aab0930ff7a407cb64c581f9f170b0e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_review_submit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  if new.submitted_at is not null and (tg_op = 'INSERT' or old.submitted_at is null) then
+    if new.recommendation is null then
+      raise exception 'Choose interview, hold or decline to submit your review.';
+    end if;
+    if (tg_op = 'INSERT' and public.intake_criteria_count(new.applicant_id) > 0)
+       or (tg_op = 'UPDATE' and public.review_missing_scores(new.id) > 0) then
+      raise exception 'Score every criterion before you submit your review.';
+    end if;
+  end if;
+  return new;
+end;
+$function$$def$),
+    ('public.guard_reviewer_pick()', 'c395b371be322a3d502d6c383e8b37e9', false, true,
+$def$CREATE OR REPLACE FUNCTION public.guard_reviewer_pick()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if public.is_trusted_session() then
+    return new;
+  end if;
+  if not public.is_current_shaper_profile(new.profile_id) then
+    raise exception 'Only current Shapers can review applicants.';
+  end if;
+  return new;
+end;
+$function$$def$),
     ('public.guard_row_changes()', '59a85019025500d6e67c95e397708756', false, true,
 $def$CREATE OR REPLACE FUNCTION public.guard_row_changes()
  RETURNS trigger
@@ -1318,6 +1483,17 @@ AS $function$
     and (p_to is null or m.measured_on <= p_to)
   order by m.measured_on desc;
 $function$$def$),
+    ('public.intake_criteria_count(uuid)', '39fdf0ea63952f1adbebce0c8cf76185', false, true,
+$def$CREATE OR REPLACE FUNCTION public.intake_criteria_count(p_applicant uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*)::integer
+  from public.applicants a join public.recruitment_criteria c on c.intake_id = a.intake_id
+  where a.id = p_applicant;
+$function$$def$),
     ('public.intake_is_open(text)', '985f88dba75a2387490ae3352392de17', true, true,
 $def$CREATE OR REPLACE FUNCTION public.intake_is_open(p_intake text)
  RETURNS boolean
@@ -1377,6 +1553,18 @@ $def$CREATE OR REPLACE FUNCTION public.is_current_shaper()
  SET search_path TO ''
 AS $function$
   select coalesce(public.my_workspace_role() in ('super_admin', 'admin', 'shaper'), false);
+$function$$def$),
+    ('public.is_current_shaper_profile(uuid)', '16febbdd94391f74dbe55729442102f9', false, true,
+$def$CREATE OR REPLACE FUNCTION public.is_current_shaper_profile(p_profile uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.profiles
+    where id = p_profile and deleted_at is null and workspace_role in ('super_admin', 'admin', 'shaper')
+  );
 $function$$def$),
     ('public.is_election_chair(uuid)', 'd3e7b77d0c546ae3f6cdb13de40a34e3', false, true,
 $def$CREATE OR REPLACE FUNCTION public.is_election_chair(p_election uuid)
@@ -1945,6 +2133,36 @@ begin
   return v_count;
 end;
 $function$$def$),
+    ('public.purge_unsuccessful_applications(uuid)', '8587aebd63fccb84c3b9359dec0301aa', false, true,
+$def$CREATE OR REPLACE FUNCTION public.purge_unsuccessful_applications(p_intake uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_intake public.recruitment_intakes;
+  v_count  integer;
+begin
+  if not public.is_recruiter() then
+    raise exception 'Only Recruitment and the Curator delete applications.' using errcode = '42501';
+  end if;
+  select * into v_intake from public.recruitment_intakes where id = p_intake;
+  if v_intake.id is null then
+    raise exception 'That intake doesn''t exist.';
+  end if;
+  if (now() at time zone 'Africa/Lagos')::date <= v_intake.closes_on then
+    raise exception 'Unsuccessful applications can be deleted once applications close on %.', to_char(v_intake.closes_on, 'FMDD Mon YYYY');
+  end if;
+  -- Names, reviews, scores and assignments go with them (on delete cascade)
+  delete from public.applicants
+  where intake_id = p_intake and stage in ('declined', 'not_eligible') and profile_id is null;
+  get diagnostics v_count = row_count;
+  perform public.log_access('applications_deleted', null,
+                            format('%s unsuccessful application(s) from the %s deleted for good', v_count, v_intake.name));
+  return v_count;
+end;
+$function$$def$),
     ('public.recruitment_counts(uuid)', '22274dcd752966c4b2f7e9c80d2d683f', false, true,
 $def$CREATE OR REPLACE FUNCTION public.recruitment_counts(p_intake uuid)
  RETURNS TABLE(stage text, applicants bigint)
@@ -2036,6 +2254,20 @@ $def$CREATE OR REPLACE FUNCTION public.review_is_draft(p_review uuid)
 AS $function$
   select exists (select 1 from public.applicant_reviews where id = p_review and submitted_at is null);
 $function$$def$),
+    ('public.review_missing_scores(uuid)', 'e91d7acca2bf246585232b9fa2c13b0e', false, true,
+$def$CREATE OR REPLACE FUNCTION public.review_missing_scores(p_review uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*)::integer
+  from public.applicant_reviews r
+  join public.applicants a on a.id = r.applicant_id
+  join public.recruitment_criteria c on c.intake_id = a.intake_id
+  where r.id = p_review
+    and not exists (select 1 from public.applicant_review_scores s where s.review_id = r.id and s.criterion_id = c.id);
+$function$$def$),
     ('public.reviewer_sees_identity(uuid)', '08575ba871ed136e817ffeb4df3192f1', false, true,
 $def$CREATE OR REPLACE FUNCTION public.reviewer_sees_identity(p_applicant uuid)
  RETURNS boolean
@@ -2056,6 +2288,46 @@ $def$CREATE OR REPLACE FUNCTION public.runs_election(p_election uuid)
  SET search_path TO ''
 AS $function$
   select public.is_election_chair(p_election) or public.is_election_observer(p_election);
+$function$$def$),
+    ('public.save_review(uuid,jsonb,text,text,boolean)', '4ad103dfec7e7546ac51f211dda0a401', false, true,
+$def$CREATE OR REPLACE FUNCTION public.save_review(p_applicant uuid, p_scores jsonb, p_comment text, p_recommendation text, p_submit boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_me     uuid := public.current_profile_id();
+  v_review uuid;
+begin
+  if v_me is null then
+    raise exception 'Sign in to review applicants.' using errcode = '42501';
+  end if;
+  if jsonb_typeof(coalesce(p_scores, '{}'::jsonb)) <> 'object' then
+    raise exception 'Scores are not in the right format.';
+  end if;
+  if p_recommendation is not null and p_recommendation not in ('interview', 'hold', 'decline') then
+    raise exception 'Choose interview, hold or decline.';
+  end if;
+
+  insert into public.applicant_reviews as r (applicant_id, reviewer_id, comment, recommendation)
+  values (p_applicant, v_me, nullif(left(trim(p_comment), 4000), ''), p_recommendation)
+  on conflict (applicant_id, reviewer_id) do update
+    set comment = excluded.comment, recommendation = excluded.recommendation
+  returning r.id into v_review;
+
+  delete from public.applicant_review_scores where review_id = v_review;
+  insert into public.applicant_review_scores (review_id, criterion_id, score)
+  select v_review, c.id, (s.value #>> '{}')::smallint
+  from jsonb_each(coalesce(p_scores, '{}'::jsonb)) s
+  join public.recruitment_criteria c on c.id = public.try_uuid(s.key)
+  join public.applicants a on a.intake_id = c.intake_id and a.id = p_applicant
+  where s.value #>> '{}' is not null;
+
+  if p_submit then
+    update public.applicant_reviews set submitted_at = now() where id = v_review;
+  end if;
+  return v_review;
+end;
 $function$$def$),
     ('public.seal_ballots(uuid)', '8917b4419f3d114ee3ed813e7e935e17', false, false,
 $def$CREATE OR REPLACE FUNCTION public.seal_ballots(p_election uuid)
@@ -2153,42 +2425,80 @@ begin
   return v_count;
 end;
 $function$$def$),
-    ('public.submit_application(uuid,text,text,text,date,text,boolean,text,jsonb,jsonb)', '82703b4f6642e9b8860afe2098ad3815', true, true,
-$def$CREATE OR REPLACE FUNCTION public.submit_application(p_intake uuid, p_full_name text, p_email text, p_phone text, p_date_of_birth date, p_city text, p_lives_in_abuja boolean, p_focus_areas text, p_answers jsonb, p_attachments jsonb DEFAULT '[]'::jsonb)
+    ('public.submit_application(uuid,text,text,text,date,text,boolean,text,jsonb,jsonb,boolean,text)', 'a3c53dba5a3fa1d7045343a2ee2960f0', true, true,
+$def$CREATE OR REPLACE FUNCTION public.submit_application(p_intake uuid, p_full_name text, p_email text, p_phone text, p_date_of_birth date, p_city text, p_lives_in_abuja boolean, p_focus_areas text, p_answers jsonb, p_attachments jsonb DEFAULT '[]'::jsonb, p_consent boolean DEFAULT false, p_website text DEFAULT NULL::text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
-  v_intake public.recruitment_intakes;
-  v_number integer;
-  v_code   text;
-  v_age    integer;
-  v_ok     boolean;
-  v_id     uuid;
+  v_intake  public.recruitment_intakes;
+  v_number  integer;
+  v_code    text;
+  v_age     integer;
+  v_ok      boolean;
+  v_id      uuid;
+  v_answers jsonb;
+  v_files   jsonb := '[]'::jsonb;
+  v_file    jsonb;
 begin
   select * into v_intake from public.recruitment_intakes where id = p_intake for update;
   if v_intake.id is null
      or (now() at time zone 'Africa/Lagos')::date not between v_intake.opens_on and v_intake.closes_on then
     raise exception 'Applications are not open.';
   end if;
+
+  -- The spam guard: people never see this field, so only bots fill it in. Pretend it worked.
+  if coalesce(trim(p_website), '') <> '' then
+    return 'AGS-' || lpad((100 + floor(random() * 900))::int::text, 3, '0');
+  end if;
+
+  if not coalesce(p_consent, false) then
+    raise exception 'Please tick the box to agree to how we use your details.';
+  end if;
   if coalesce(length(trim(p_full_name)), 0) not between 2 and 200 then
     raise exception 'Please enter your full name.';
   end if;
-  if p_email is null or p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 254 then
+  if p_email is null or trim(p_email) !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(trim(p_email)) > 254 then
     raise exception 'Please enter a valid email address.';
   end if;
-  if p_date_of_birth is null or p_date_of_birth > current_date - interval '15 years' then
+  if p_date_of_birth is null or p_date_of_birth > current_date - interval '15 years' or p_date_of_birth < date '1940-01-01' then
     raise exception 'Please enter a valid date of birth.';
   end if;
   if jsonb_typeof(coalesce(p_answers, '{}'::jsonb)) <> 'object' or pg_column_size(p_answers) > 60000
      or jsonb_typeof(coalesce(p_attachments, '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(p_attachments, '[]'::jsonb)) > 5 then
     raise exception 'The application is too long or not in the right format.';
   end if;
+
+  -- Only the form's questions, each answered
+  select coalesce(jsonb_object_agg(q ->> 'key', left(trim(p_answers ->> (q ->> 'key')), 4000)), '{}'::jsonb) into v_answers
+  from jsonb_array_elements(v_intake.form_questions) q
+  where coalesce(trim(p_answers ->> (q ->> 'key')), '') <> '';
+  if (select count(*) from jsonb_array_elements(v_intake.form_questions)) > (select count(*) from jsonb_object_keys(v_answers)) then
+    raise exception 'Please answer every question.';
+  end if;
+
+  -- The CV: uploaded to this intake's folder, and not someone else's file
+  if jsonb_array_length(coalesce(p_attachments, '[]'::jsonb)) = 0 then
+    raise exception 'Please attach your CV.';
+  end if;
+  for v_file in select value from jsonb_array_elements(p_attachments) loop
+    if jsonb_typeof(v_file) <> 'object'
+       or coalesce(v_file ->> 'path', '') = '' or coalesce(trim(v_file ->> 'name'), '') = ''
+       or split_part(v_file ->> 'path', '/', 1) <> p_intake::text
+       or not exists (select 1 from storage.objects o where o.bucket_id = 'applications' and o.name = v_file ->> 'path')
+       or exists (select 1 from public.applicant_identities ai
+                  where ai.attachments @> jsonb_build_array(jsonb_build_object('path', v_file ->> 'path'))) then
+      raise exception 'Your CV didn''t upload properly. Please attach it again.';
+    end if;
+    v_files := v_files || jsonb_build_array(jsonb_build_object('name', left(trim(v_file ->> 'name'), 200), 'path', v_file ->> 'path'));
+  end loop;
+
+  -- One application per email address per intake
   if exists (select 1 from public.applicant_identities ai join public.applicants a on a.id = ai.applicant_id
              where a.intake_id = p_intake and lower(ai.email) = lower(trim(p_email)) and a.deleted_at is null) then
-    raise exception 'An application with this email address has already been received.';
+    raise exception 'An application with this email address has already been received for this intake.';
   end if;
 
   v_age := extract(year from age(v_intake.closes_on, p_date_of_birth));
@@ -2198,14 +2508,13 @@ begin
   v_code := 'AGS-' || lpad(v_number::text, 3, '0');
 
   insert into public.applicants (intake_id, number, code, focus_areas, age, lives_in_abuja, is_eligible, stage, answers)
-  values (p_intake, v_number, v_code, left(p_focus_areas, 200), v_age, coalesce(p_lives_in_abuja, false), v_ok,
-          case when v_ok then 'applied' else 'not_eligible' end,
-          coalesce(p_answers, '{}'::jsonb))
+  values (p_intake, v_number, v_code, left(trim(p_focus_areas), 200), v_age, coalesce(p_lives_in_abuja, false), v_ok,
+          case when v_ok then 'applied' else 'not_eligible' end, v_answers)
   returning id into v_id;
 
-  insert into public.applicant_identities (applicant_id, full_name, email, phone, date_of_birth, city, attachments)
-  values (v_id, trim(p_full_name), lower(trim(p_email)), left(p_phone, 40), p_date_of_birth, left(p_city, 100),
-          coalesce(p_attachments, '[]'::jsonb));
+  insert into public.applicant_identities (applicant_id, full_name, email, phone, date_of_birth, city, attachments, consented_at)
+  values (v_id, trim(p_full_name), lower(trim(p_email)), left(trim(p_phone), 40), p_date_of_birth, left(trim(p_city), 100),
+          v_files, now());
 
   return v_code;
 end;
@@ -2336,6 +2645,6 @@ commit;
 
 select function, action, lines_not_in_the_files from pg_temp.fix_report
 union all
-select null, 'Nothing to fix: every function already matches 001-005 and 007-011.', null
+select null, 'Nothing to fix: every function already matches 001-005 and 007-014.', null
 where not exists (select 1 from pg_temp.fix_report)
 order by 1;

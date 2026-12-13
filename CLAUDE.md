@@ -12,7 +12,7 @@ website resources, partners, and roles & access.
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
-- Supabase for the database, login and file storage (migrations 001-006 are live, 007-011 are written but not yet run on the live project; the app uses
+- Supabase for the database, login and file storage (migrations 001-014 are all live; the app uses
   the anon key only)
 - Deployed on Vercel
 
@@ -127,8 +127,21 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
   last contact, next step and due date, overdue in red, and the picked partner's profile with history; `?partner=<id>`
   opens one), `PartnerForms` (Add / Edit partner, Log contact, Set follow-up), and `shared.ts` with the rights, which
   mirror the partners and partner_interactions policies in 003 and the owner guard in 011 (owners without edit rights
-  only log contacts and set the follow-up). `me.ownsPartner` gives owners the menu item. Due and overdue follow-ups
+  only log contacts, set the follow-up and, through `StageModal`, change the stage, as 013 allows). `me.ownsPartner` gives owners the menu item. Due and overdue follow-ups
   show on the owner's Home page (`MemberHome` "My tasks"; `AdminHome` "Needs your attention").
+- `src/pages/recruitment/`: `Recruitment` (design/Recruitment.dc.html: the five pipeline cards from
+  `recruitment_counts()`, filters, the applicant table, intake settings with "Copy application link", and the picked
+  applicant's review; `?applicant=<id>` opens one, `?intake=<id>` picks an intake), `ReviewPanel` (blind until the
+  interview stage; the reviewer's 1-5 scores and recommendation through `save_review()` from 012; for Recruitment and
+  the Curator the panel's reviews, assigning reviewers, the stage buttons and "Mark as joined" through
+  `admit_applicant()`), `RecruitmentForms` ("Edit form": dates, rules, questions and criteria; "Assign reviewers":
+  the intake's reviewers and "Share out evenly"; `PurgeModal`: deleting unsuccessful applications after close through
+  `purge_unsuccessful_applications()` from 014), and `shared.ts` with the rights and stage moves, which mirror the
+  recruitment policies in 003 and the guards in 012. "Copy application link" gives `/apply` unless `VITE_APPLY_URL` is set.
+- `src/pages/apply/Apply.tsx`: the public application form at `/apply` (no login, outside `RequireAuth`; no design
+  file, built in the sign-in page's style). `application_window()` and `submit_application()` from 014: the
+  intake's questions, CV upload to the `applications` bucket, the privacy notice with a required consent box
+  (`VITE_HUB_EMAIL` for the contact address), the hidden spam-guard field, and the closed message outside the dates.
 - `src/components/AttendanceModal.tsx`: the "who came" tick list shared by Events and Meetings
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.

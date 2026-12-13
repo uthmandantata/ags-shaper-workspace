@@ -53,6 +53,9 @@ export const isLeadOf = (me: Me, committeeId: string) =>
 /** The Curator alone (lead of Curatorship), as in is_the_curator() */
 export const isTheCurator = (me: Me) => inCommittee(me, 'curatorship', ['lead'])
 
+/** is_recruiter(): the Recruitment committee and the Curator see and manage applicants */
+export const isRecruiter = (me: Me) => inCommittee(me, 'recruitment') || isTheCurator(me)
+
 /** can_see_handover(): the whole handover table (admins, Secretariat and committee leads) */
 export const canSeeAllHandover = (me: Me) => isAdmin(me) || isLeadOfAny(me) || inCommittee(me, 'secretariat')
 
@@ -88,7 +91,7 @@ export function canSeeNav(me: Me, id: string): boolean {
       return isAdmin(me) || isLeadOfAny(me) || inCommittee(me, 'secretariat') || (isCurrentShaper(me) && me.hasHandoverNote)
     // Recruitment and the Curator see applicants; admins see the numbers; reviewers see their assignments
     case 'recruitment':
-      return isAdmin(me) || inCommittee(me, 'recruitment') || isTheCurator(me) || (isCurrentShaper(me) && me.isReviewer)
+      return isAdmin(me) || isRecruiter(me) || (isCurrentShaper(me) && me.isReviewer)
     // Roles who add or publish website resources. Everyone else reads them on the public site.
     case 'website':
       return isAdmin(me) || inCommittee(me, 'communications') || inCommittee(me, 'impact-office') || isLeadOfAny(me)

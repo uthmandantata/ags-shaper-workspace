@@ -4,10 +4,10 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 const MIG = new URL('../migrations/', import.meta.url)
 // Every migration in order, and the same without the optional demo data (006)
-export const SCHEMA = ['001_core.sql', '002_access.sql', '003_modules.sql', '004_elections.sql', '005_storage.sql', '007_meeting_rights.sql', '008_knowledge.sql', '009_knowledge_approvers.sql', '010_website_resources.sql', '011_partners.sql']
-export const ALL = ['001_core.sql', '002_access.sql', '003_modules.sql', '004_elections.sql', '005_storage.sql', '006_seed_demo.sql', '007_meeting_rights.sql', '008_knowledge.sql', '009_knowledge_approvers.sql', '010_website_resources.sql', '011_partners.sql']
+export const SCHEMA = ['001_core.sql', '002_access.sql', '003_modules.sql', '004_elections.sql', '005_storage.sql', '007_meeting_rights.sql', '008_knowledge.sql', '009_knowledge_approvers.sql', '010_website_resources.sql', '011_partners.sql', '012_recruitment.sql', '013_partner_owner_stage.sql', '014_apply.sql']
+export const ALL = ['001_core.sql', '002_access.sql', '003_modules.sql', '004_elections.sql', '005_storage.sql', '006_seed_demo.sql', '007_meeting_rights.sql', '008_knowledge.sql', '009_knowledge_approvers.sql', '010_website_resources.sql', '011_partners.sql', '012_recruitment.sql', '013_partner_owner_stage.sql', '014_apply.sql']
 export const RESET = fileURLToPath(new URL('../reset_all.sql', import.meta.url))
-// With --reset-cycle on the command line, every suite first runs 001-011, then reset_all.sql,
+// With --reset-cycle on the command line, every suite first runs 001-014, then reset_all.sql,
 // and only then the files it asked for. That proves the migrations work again after a reset.
 export const RESET_CYCLE = process.argv.includes('--reset-cycle')
 

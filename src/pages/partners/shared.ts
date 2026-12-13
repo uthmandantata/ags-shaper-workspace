@@ -93,8 +93,11 @@ export const canDeletePartner = (me: Me) => can(me, 'partners', 'delete')
 /** interactions_insert: add rights on partners, or the relationship owner */
 export const canLogContact = (me: Me, p: Pick<Partner, 'owner_id'>) => canAddPartner(me) || isOwner(me, p)
 
-/** The owner may change only the next step and its due date (011_partners.sql) */
+/** The owner may change the next step and its due date (011_partners.sql) */
 export const canSetFollowUp = (me: Me, p: Pick<Partner, 'owner_id'>) => canEditPartner(me) || isOwner(me, p)
+
+/** ...and the stage (013_partner_owner_stage.sql). Editors change it in the Edit form. */
+export const canChangeStageOnly = (me: Me, p: Pick<Partner, 'owner_id'>) => !canEditPartner(me) && isOwner(me, p)
 
 /** can_trash() for partner_interactions: whoever logged it, or delete rights on partners */
 export const canRemoveEntry = (me: Me, i: Pick<Interaction, 'logged_by'>) =>

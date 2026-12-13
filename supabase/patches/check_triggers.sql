@@ -1,11 +1,11 @@
 -- =====================================================================
 -- check_triggers.sql: every trigger that fires when 006 runs, compared
--- with what 001-005 and 007-011 create. Read-only: it changes nothing.
+-- with what 001-005 and 007-014 create. Read-only: it changes nothing.
 --
 -- Covers the 27 tables 006 (or a trigger it sets off) writes to,
 -- event triggers (they fire when a part creates pg_temp.demo), and rewrite
 -- rules on those tables. Problems are listed first:
---   not in the files   a trigger 001-005 and 007-011 don't create (for example a
+--   not in the files   a trigger 001-005 and 007-014 don't create (for example a
 --                      Database Webhook): look at its function and arguments
 --   differs            same name, but a different function, arguments,
 --                      events, columns, condition or on/off state
@@ -60,6 +60,7 @@ expected (tbl, tgname, fn, args, tgtype, cols, has_when, enabled) as (
     ('committee_memberships', 'memberships_log', 'public.log_membership_change', '', 29, '', false, 'O'),
     ('workspace_settings', 'settings_log_hub_year', 'public.log_hub_year_change', '', 17, 'current_hub_year', true, 'O'),
     ('profiles', 'profiles_election_guard', 'public.guard_election_people', '', 19, 'workspace_role', false, 'O'),
+    ('recruitment_criteria', 'recruitment_criteria_delete_guard', 'public.guard_criterion_delete', '', 11, '', false, 'O'),
     ('partners', 'partners_owner_guard', 'public.guard_partner_owner_changes', '', 19, '', false, 'O')
 ),
 live as (

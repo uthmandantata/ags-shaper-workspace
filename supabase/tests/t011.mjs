@@ -1,7 +1,8 @@
 // 011_partners.sql and the Partners page: who sees, adds, edits and deletes partners, who logs contacts and sets
 // follow-ups (the relationship owner, even with "view" or no rights), and the owner's overdue follow-ups for Home
 import { setup, SCHEMA, runFile, migration } from './run.mjs'
-const db = await setup(SCHEMA)
+// 001-011 only: 013 lets owners change the stage too (t013.mjs)
+const db = await setup(SCHEMA.slice(0, SCHEMA.indexOf('011_partners.sql') + 1))
 let pass = 0, fail = 0
 const P = {}
 async function person(key, name, role, comms = []) {

@@ -16,10 +16,13 @@ Don't skip a file or change the order: each one builds on the files before it.
 | `009_knowledge_approvers.sql` | Only admins, super admins, the Secretariat and the Communications lead and co-lead approve knowledge base uploads (see "Decisions from the hub"). Needs 008. Safe to run more than once. | Tested locally |
 | `010_website_resources.sql` | Admins add, update, delete and publish every type of website resource (see "Other choices"), and `public_resources()`, the live resources for the public website's Resources page (see "Public website"). Doesn't need 006. Safe to run more than once. | Tested locally |
 | `011_partners.sql` | A partner's relationship owner whose roles only give "view" (or nothing) on partners logs contacts and sets the follow-up (next step and due date), and can't change anything else (see "Other choices"). Doesn't need 006. Safe to run more than once. | Tested locally |
+| `012_recruitment.sql` | The Recruitment page: an application stays as the applicant sent it and only moves along the pipeline (applied, interview, offer; on hold, declined, not eligible); joining goes through "Mark as joined". Reviewers are picked for the intake before they can be assigned applicants, a review is submitted only with every criterion scored and a recommendation, and a criterion that has scores can't be removed. Adds `save_review()` (see "Other choices"). Doesn't need 006. Safe to run more than once. | Tested locally |
+| `013_partner_owner_stage.sql` | A partner's relationship owner whose roles only give "view" (or nothing) on partners can also change its stage, as well as log contacts and set the follow-up (see "Other choices"). Needs 011. Safe to run more than once. | Tested locally |
+| `014_apply.sql` | The public application form at `/apply`: `application_window()` (the open intake, or the next one), and a new `submit_application()` that needs consent to the privacy notice (stored as `consented_at`), an answer to every question and a CV uploaded to the intake's folder, with a hidden spam-guard field. `purge_unsuccessful_applications()` lets Recruitment and the Curator delete declined and not-eligible applications for good once applications close (see "Public website"). Needs 012. Safe to run more than once. | Tested locally |
 
 "Tested locally" means each file runs cleanly, in order, on Postgres 17 (PGlite) with stand-ins for Supabase's
-`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (595 checks). Nothing has been run against
-the real Supabase project yet. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
+`auth` and `storage` schemas, and the behaviour tests in `tests/` pass (746 checks). Since 13 December 2026, 001-014 have all been run on
+the real Supabase project. Run the tests again with `npm run test:db`. `npm run test:db:reset` builds the
 database, runs `reset_all.sql`, builds it again and reruns every test on the rebuilt copy.
 
 `npm run test:db` also lints every function body (any table name without `public.` fails, which catches a stray
@@ -28,7 +31,7 @@ word or a comment that lost its `--` even on a line no test runs) and tests the 
 ## When the live database doesn't match the files
 
 `patches/check_functions.sql` is read-only. It compares every function on the database with the version 001 to 005
-007 to 011 create (so run it only after 011), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
+007 to 014 create (so run it only after 014), and lists any that differ, are missing, or aren't in the files, with the suspicious lines.
 `patches/fix_relation_the.sql` replaces only the functions that differ or are missing, with the versions from the
 files, in one transaction. It doesn't touch tables, data or rules, and the last result lists what it changed.
 Both are generated: after changing a migration, run `node supabase/tests/build_patches.mjs` (the tests fail until you
@@ -140,10 +143,20 @@ Where the permissions table and the "rules that protect people" box on `design/A
 
 Each of these is a small change if the hub wants it the other way.
 
-- **Partners**: a partner's relationship owner can log contacts and set the follow-up (next step and due date) even if
-  their role only gives "view" or nothing, as the design's "Log contact" and "Set follow-up" buttons suggest. Changing
-  anything else (name, stage, owner, contact, links, agreement) needs "update" on partners: admins, super admins,
-  Grants & Partnerships and Legal (`011_partners.sql`; 003 let the owner change every column). Owners see only their
+- **Recruitment** (`012_recruitment.sql`): a reviewer's "Move to interview / Hold / Decline" buttons are their
+  *recommendation*, sent with their scores; only Recruitment and the Curator move an applicant. The moves allowed are
+  applied or reviewed to interview, on hold, declined or not eligible; interview to offer, on hold or declined; offer
+  to declined or (through "Mark as joined", which creates the member profile) joined; on hold to interview, declined
+  or not eligible; declined back to on hold; and not eligible to applied when Recruitment marks someone eligible by
+  hand. Reviewers are picked for the intake first ("Assign reviewers") and only they can be given applicants. A review
+  can't be changed once submitted, as 003 already said. Recruitment and the Curator can already see every applicant's
+  name in the database; the page still hides it until the interview stage and shows it only when they press "Show
+  name and contact details", so a recruiter who also reviews stays blind.
+
+- **Partners**: a partner's relationship owner can log contacts, set the follow-up (next step and due date) and change
+  the stage even if their role only gives "view" or nothing (`011_partners.sql`, and `013_partner_owner_stage.sql` for
+  the stage, as the hub asked). Changing anything else (name, owner, contact, links, agreement) needs "update" on
+  partners: admins, super admins, Grants & Partnerships and Legal (003 let the owner change every column). Owners see only their
   own partners unless their roles give "view", and get the Partners menu item for them.
 - **Admins add, update, delete and publish** every kind of website resource (`010_website_resources.sql`), as the
   admin card on the access page says ("Add, update and delete across the workspace and website resources", "Approve
@@ -186,6 +199,24 @@ const { data: news } = await supabase.rpc('public_resources', { p_type: 'newslet
 Over plain HTTP: `POST <project url>/rest/v1/rpc/public_resources` with the `apikey` header set to the anon key and a
 JSON body (`{}` or `{"p_type": "newsletter"}`). `file_path` and `cover_path` are paths in the public `resources`
 bucket, so a file's address is `<project url>/storage/v1/object/public/resources/<file_path>`.
+
+### The application form
+
+The form is this app's own `/apply` page (no login). It calls `application_window()` for the intake, uploads the CV
+to the private `applications` bucket under `<intake id>/<random id>/`, then calls `submit_application()`. The
+workspace's "Copy application link" gives `<site address>/apply`, unless `VITE_APPLY_URL` in `.env.local` (and
+in Vercel) points somewhere else. Set `VITE_HUB_EMAIL` to the address applicants should write to about their data;
+without it the privacy notice says "contact the hub's Recruitment committee".
+
+- **Spam**: the form has a field people never see. If it's filled in, `submit_application()` answers as if the
+  application went in and saves nothing. Each email address can apply once per intake.
+- **Deleting unsuccessful applications**: the privacy notice promises it. It doesn't happen by itself: once
+  applications close, someone in Recruitment (or the Curator) presses "Delete unsuccessful applications" in the
+  intake settings. That removes the declined and not-eligible applications' CVs from storage, then the applications,
+  names, reviews and scores, for good, and writes it to the access log. Applicants still waiting for a decision are
+  kept, so decline them first.
+- A CV uploaded by someone who then doesn't finish the form stays in the bucket with no application. Empty those from
+  the dashboard now and then if it matters (files in `applications` with no matching application).
 
 ## Things to set up in the Supabase dashboard
 
