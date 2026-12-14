@@ -1,0 +1,99 @@
+---
+// Member profile: content from design/member-profile.html, in the v2 design system (cards as on the v2 People page).
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { personBySlug } from '../../data/site';
+
+const person = personBySlug('solape-sonuga');
+const more = ['saraya-yaduma', 'ifechi-anikwe', 'nelson-akpofe'].map(personBySlug);
+---
+
+<Base title={person.name} current="community" description="Solape Sonuga, Curator of the Abuja Global Shapers hub.">
+  <section class="band-grey" style="border-bottom:1px solid var(--line)">
+    <div class="wrap" style="padding-top:32px">
+      <Crumbs items={[{ label: 'People', href: '/people' }, { label: person.name }]} />
+    </div>
+    <div class="wrap grid12 profile">
+      <div class="span-5 stack" style="gap:20px;min-width:0">
+        <Image src={person.photo!} alt={person.name} widths={[420, 640, 840]} sizes="(max-width: 640px) 100vw, 440px" loading="eager" class="portrait" />
+        <div class="tile roles">
+          <h3 style="font-size:20px">Roles in the hub</h3>
+          <dl class="facts">
+            <div class="fact"><dt>Curatorship</dt><dd>Curator</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="span-7 bio">
+        <span class="eyebrow">{person.role}</span>
+        <h1 class="h1">{person.name}</h1>
+        <p class="bio-lead">
+          Solape Sonuga is a tri-sector leader committed to sustainable development and transformative impact in Nigeria,
+          with a focus on inclusion, public sector reform, and policy advancement.
+        </p>
+        <p>
+          She currently serves as Deputy Chief of Staff and Head of Programmes at the Conference of Speakers and Heads of
+          African Parliaments. She also recently completed a Master's degree in Rights and Social Policy at Maynooth
+          University, Ireland, as a Roger Casement Fellow.
+        </p>
+        <p>
+          Solape is also the Director of the Legislative Mentorship Initiative (LMI), where she leads initiatives to nurture
+          the next generation of public sector leaders.
+        </p>
+        <p class="note">Bio as supplied by the member.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap section stack" style="gap:20px">
+      <div class="section-top">
+        <h2 style="font-size:32px">More people</h2>
+        <a href="/people" class="arrow">Meet all our Shapers →</a>
+      </div>
+      <div class="grid-fit" style="--min:240px;--gap:20px">
+        {
+          more.map((p) => (
+            <a href={p.href ?? `/people#${p.slug}`} class="card-link mini">
+              <Image src={p.photo!} alt="" width={56} height={56} densities={[1, 2]} class="avatar" />
+              <div class="stack" style="gap:2px;min-width:0">
+                <span class="card-title name">{p.name}</span>
+                <span class="role">{p.role}</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .profile { padding-top: 24px; padding-bottom: 56px; gap: 48px; align-items: start; }
+  .profile :global(.portrait) {
+    width: 100%; max-width: 440px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: top;
+    border-radius: 16px; display: block;
+  }
+  .roles { padding: 24px; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+  .facts { margin: 0; }
+  .fact { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
+  .fact dt { color: var(--muted-2); }
+  .fact dd { margin: 0; font-weight: 600; color: var(--navy); }
+  .bio { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .bio p { font-size: 17px; line-height: 1.7; }
+  .bio .bio-lead { font-size: 20px; line-height: 1.6; color: var(--navy); }
+  .bio .note { font-size: 14px; color: var(--muted-2); }
+  .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .mini {
+    border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fff;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .mini:hover { border-color: var(--line-strong); }
+  .mini :global(.avatar) { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; }
+  .name { font-family: var(--heading); font-size: 18px; font-weight: 600; color: var(--navy); letter-spacing: -0.01em; }
+  .role { font-size: 14px; font-weight: 600; color: var(--blue); }
+  @media (max-width: 640px) {
+    .profile { gap: 28px; padding-bottom: 40px; }
+    .bio .bio-lead { font-size: 18px; }
+  }
+</style>

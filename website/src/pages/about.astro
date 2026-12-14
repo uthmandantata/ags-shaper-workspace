@@ -1,0 +1,70 @@
+---
+// About: content from design/about.html, in the v2 design system.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { MISSION, history } from '../data/site';
+---
+
+<Base title="About" current="about" description="The Abuja Hub of the Global Shapers Community: our mission, vision and history.">
+  <PageHead title="Young people, working on Abuja's hardest problems" crumbs={[{ label: 'About' }]}>
+    The Abuja Hub is part of the Global Shapers Community, an initiative of the World Economic Forum. We bring together
+    young people under 30 who lead projects that strengthen our city, our country and our generation.
+  </PageHead>
+
+  <section class="band-white">
+    <div class="wrap section stack" style="gap:56px">
+      <div class="grid-fit" style="--min:280px;--gap:24px">
+        <div class="tile-magenta pillar">
+          <h2>Our mission</h2>
+          <p>{MISSION}</p>
+        </div>
+        <div class="tile-navy pillar">
+          <h2>Our vision</h2>
+          <p>An Abuja where young people are trusted partners in building a more inclusive, sustainable city.</p>
+        </div>
+        <div class="tile-blue pillar">
+          <h2>One hub in a global network</h2>
+          <p>One of the 500+ hubs of the Global Shapers Community, an initiative of the World Economic Forum.</p>
+        </div>
+      </div>
+
+      <div class="tile-grey values">
+        <span class="eyebrow">To be added</span>
+        <h2 style="font-size:28px">Our values</h2>
+        <p style="color:var(--muted);max-width:56ch">The hub has not yet published its values. This space is reserved for them.</p>
+      </div>
+
+      <div class="stack" style="gap:24px" id="history">
+        <div class="stack" style="gap:10px">
+          <span class="eyebrow">Our story</span>
+          <h2 style="font-size:36px" class="h2-lg">Moments from our history</h2>
+        </div>
+        <ol class="grid-fit moments" style="--min:240px;--gap:20px">
+          {
+            history.map((h) => (
+              <li class="tile moment">
+                <span class="year">{h.year}</span>
+                <p>{h.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pillar { padding: 32px; display: flex; flex-direction: column; gap: 10px; }
+  .pillar h2 { font-size: 28px; }
+  .pillar p { font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, .88); }
+  .values { padding: 32px 40px; display: flex; flex-direction: column; gap: 10px; }
+  .moments { list-style: none; margin: 0; padding: 0; }
+  .moment { padding: 24px; display: flex; flex-direction: column; gap: 8px; }
+  .moment p { font-size: 15px; color: var(--muted); }
+  .year { font-family: var(--heading); font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--blue); line-height: 1.1; }
+  @media (max-width: 640px) {
+    .pillar, .values { padding: 24px; }
+    .h2-lg { font-size: 30px !important; }
+  }
+</style>

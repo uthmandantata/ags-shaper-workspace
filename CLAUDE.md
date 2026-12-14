@@ -4,11 +4,21 @@ Members-only workspace for the **Abuja Global Shapers hub**: 35 members across 1
 It covers members, leadership handover, projects, recruitment, events, meetings, impact, the knowledge base,
 website resources, partners, and roles & access.
 
+## Two apps in this repo
+- **The workspace** (repo root: `src/`, `design/`, `supabase/`, `package.json`): the members-only app described in
+  most of this file.
+- **The public website** (`website/`): a separate Astro site with its own `package.json`, `node_modules` and build.
+  See "Public website" at the end. Run its npm commands from inside `website/`.
+- They share only the Supabase project (the website calls `public_resources()` with the anon key) and links: the
+  website's join links go to the workspace's `/apply`, and "Member sign in" goes to the workspace.
+- Neither app imports from the other. `src/index.css` has `@source not "../website"` so Tailwind doesn't scan the
+  website's files.
+
 ## Ground rules
 - **Keep everything for this project on the D: drive, never C:.** That covers code, caches, temp files, tools and
   downloads. The npm cache is `D:\dev-cache\npm`.
-- The approved screens live in `design/*.dc.html`, with images in `design/assets/`. Read `design/README.md` first.
-  Build to match these screens. Don't invent new layouts.
+- The approved workspace screens live in `design/*.dc.html`, with images in `design/assets/`. Read `design/README.md`
+  first. Build to match these screens. Don't invent new layouts. (The website has its own designs: see below.)
 
 ## Stack
 - Vite + React + TypeScript + Tailwind CSS + React Router
@@ -176,3 +186,46 @@ Timeline: Nominations → Campaign → Voting (one day, for example 9 AM to 6 PM
 - `src/lib/access.ts` also holds `can()`, a copy of the permissions table and `can()` from `002_access.sql`, and
   `src/lib/projects.ts` mirrors the project, task and impact RLS. Both only decide which buttons show.
 - Other menu pages still use `src/pages/PlaceholderPage.tsx`
+
+## Public website (`website/`)
+The hub's public site: Astro 7 (static output), plain CSS, no framework. Deployed separately from the workspace
+(its own Vercel project with root directory `website/`, framework Astro, output `dist`).
+
+- **Commands** (inside `website/`): `npm run dev` (http://localhost:4321, or the next free port), `npm run build`,
+  `npm run preview`. The scripts set `ASTRO_TELEMETRY_DISABLED=1` through `cross-env` so Astro writes nothing to C:.
+- **Settings**: `website/.env` (gitignored; copy `website/.env.example`). Only `PUBLIC_` values, as they reach the browser:
+  `PUBLIC_WORKSPACE_URL` (no trailing slash; join links go to `<it>/apply`, "Member sign in" goes to it; when unset,
+  join links fall back to the contact form and "Member sign in" is left out), `PUBLIC_SUPABASE_URL` and
+  `PUBLIC_SUPABASE_ANON_KEY` (same project as the workspace's `VITE_` values). Never put the service role key here.
+- **Designs**: `website/design-v2/` is the approved redesign. Read its `README.md`, then `home`, `people` and
+  `resources.dc.html`, which the matching pages follow exactly. The other pages use the content of the older designs in
+  `website/design/` (`about`, `projects`, `project-page`, `events`, `member-profile`, `get-involved`) in the v2 system.
+  The `/_blob/...` image addresses in the v2 files only work on the design canvas: the real images are in `website/src/assets/`.
+- **Design system** (tokens in `website/src/styles/global.css`): headings Plus Jakarta Sans 700, letter-spacing -0.03em;
+  body Inter. Navy `#0A1A4A`, blue `#155597`, magenta `#C70E5D` (main call to action only), page grey `#F4F6F9`,
+  borders `#E3E8EF` / `#C9D3E0`, body text `#1C2B55`, muted `#3C4C75` / `#4A5878`. Boxes 16px corners (`.tile`,
+  `.tile-grey`, `.tile-navy`, `.tile-blue`, `.tile-magenta`); pill buttons 48px (`.btn`, `.btn-sm` 44px); outlined
+  uppercase `.eyebrow`; segmented filters `.seg`; 1200px max width, 32px side padding (`.wrap`); 12-column `.grid12`
+  with `.span-N`, one column under 1000px.
+- **Layout**: `src/layouts/Base.astro` (fonts, header, footer); `src/components/Header.astro` (top bar with
+  "Member sign in", logo, nav: Home, About, Our Work = Projects and Resources, Community = People and Events, and the
+  magenta Get involved button; pages pass `current`), `Footer.astro` (Explore, Connect, Stay in the loop),
+  `PageHead.astro` (grey band with breadcrumb, title and intro), `ProjectCard.astro`, `PhotoSlot.astro` (grey box
+  where a real photo will go), `Crumbs.astro`. `src/config.ts` has the hub email, social links, `APPLY_URL`,
+  `SIGN_IN_URL`, `contactUrl(topic)` and `mailto()`.
+- **Content** lives in `src/data/`: `members.ts` (all 35 members and their committee roles for the hub year, the
+  19 committees and the three People groups; names and roles only, never contact details) and `site.ts` (projects,
+  people order, photos, events, history, hub facts). To give a project, person or event its own page, add the page and
+  set `href` on its entry; until then cards link to its card on the list page (`/projects#slug`, `/people#slug`).
+- **Pages**: `/` Home, `/about`, `/projects` (focus area filter) and `/projects/each-one-read-one`, `/people` (group
+  buttons, committee dropdown and name search, all in the page's script) and `/people/solape-sonuga`, `/events`,
+  `/resources`, `/get-involved`.
+- **Resources** builds the design's rows into the page, then the browser swaps in the live list from
+  `public_resources()` (010) with the anon key, newest first; the newest newsletter fills the "Latest newsletter" tile.
+  If Supabase is unset or the call fails, the built-in rows stay (no links behind them).
+- **Forms are email-based**: the Get involved contact form and the Resources newsletter form open the visitor's email
+  app with the message ready (to `hello@abujaglobalshapers.org`). `?topic=partner|collaborate|support|each-one-read-one`
+  on `/get-involved` sets the subject.
+- **No dead links**: every `href` must go to a real page, anchor or outside address. Blog and Alumni are in the v2
+  footer design but are left out until those pages exist (the People design's "Meet our alumni" box too). After
+  changes, build and check every internal link and `#anchor` in `dist/`.

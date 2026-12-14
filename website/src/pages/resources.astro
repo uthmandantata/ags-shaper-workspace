@@ -1,0 +1,337 @@
+---
+// Resources: design-v2/resources.dc.html. The design's rows are built into the page (without links, as there are no
+// files behind them), then replaced in the browser by the live list from Supabase's public_resources() (anon key only).
+// If loading fails, the design's rows stay.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { HUB_EMAIL } from '../config';
+
+const filters = [
+  { type: '', label: 'All' },
+  { type: 'newsletter', label: 'Newsletters' },
+  { type: 'project_report', label: 'Project reports' },
+  { type: 'annual_report', label: 'Annual reports' },
+  { type: 'other', label: 'Other', optional: true },
+];
+
+// The design's content, shown until (or unless) the live list loads. Newest first.
+const fallback = [
+  { title: 'Q1 Newsletter', type: 'Newsletter', format: 'PDF', date: '3 December 2026', kind: 'newsletter' },
+  { title: 'Each One, Read One', type: 'Project report', format: 'DOC', date: '28 November 2026', kind: 'project_report' },
+  { title: 'Project Safe Spaces', type: 'Project report', format: 'DOC', date: '20 November 2026', kind: 'project_report' },
+  { title: 'Shaping Politics Campaign Report', type: 'Project report', format: 'DOC', date: '2 November 2026', kind: 'project_report' },
+  { title: 'AGS Blood Drive', type: 'Project report', format: 'DOC', date: '30 October 2026', kind: 'project_report' },
+];
+---
+
+<Base title="Resources" current="work" description="Newsletters and project reports from the Abuja Global Shapers hub.">
+  <PageHead title="Resources" crumbs={[{ label: 'Resources' }]}>
+    Newsletters and project reports from the hub, free to read and download.
+  </PageHead>
+
+  <section class="band-white">
+    <div class="wrap section-tight stack" style="gap:32px">
+      <div class="grid12" style="gap:32px;align-items:stretch">
+        <!-- Latest newsletter: a link once the live list loads -->
+        <div class="span-8 latest" id="latest">
+          <div class="latest-band">
+            <span class="latest-eyebrow">Latest newsletter</span>
+            <span class="latest-period" id="latest-period">Q1<br />2026-2027</span>
+          </div>
+          <div class="latest-body">
+            <h2 class="card-title" style="font-size:28px" id="latest-title">Q1 Newsletter</h2>
+            <p style="color:var(--muted)" id="latest-desc">The quarter's projects, events and results from across the hub, in one short read.</p>
+            <span style="font-size:14px;color:var(--muted-2)" id="latest-meta">PDF · 3 December 2026</span>
+            <span class="arrow" id="latest-go" hidden>Read the newsletter →</span>
+          </div>
+        </div>
+
+        <div class="span-4 tile-grey signup" id="signup">
+          <h2 style="font-size:24px">Get the next issue</h2>
+          <p style="color:var(--muted);font-size:15px">Email the hub to join the mailing list. One email per issue.</p>
+          <form id="newsletter-form" class="stack" style="gap:10px" data-email={HUB_EMAIL}>
+            <label for="nl" class="sr-only">Your email address</label>
+            <input id="nl" class="input" type="email" name="email" placeholder="you@example.com" autocomplete="email" required />
+            <button type="submit" class="btn btn-sm btn-navy" style="align-self:flex-start">Email us to join</button>
+            <p class="form-note" id="nl-note" hidden aria-live="polite">Your email app should open with the request ready to send.</p>
+          </form>
+        </div>
+      </div>
+
+      <div class="table-top">
+        <div class="seg" role="group" aria-label="Filter by type" id="res-filter">
+          {
+            filters.map((f) => (
+              <button type="button" data-type={f.type} aria-pressed={String(f.type === '')} hidden={f.optional}>
+                {f.label}
+                {f.type === '' && <span id="count-all"> ({fallback.length})</span>}
+              </button>
+            ))
+          }
+        </div>
+        <span style="font-size:15px;color:var(--muted-2)">Newest first</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="t">
+          <caption class="sr-only">Resources, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col" style="width:40%">Title</th>
+              <th scope="col" style="width:18%">Type</th>
+              <th scope="col" style="width:10%">Format</th>
+              <th scope="col" style="width:20%">Published</th>
+              <th scope="col" style="width:12%"><span class="sr-only">Download</span></th>
+            </tr>
+          </thead>
+          <tbody id="res-rows">
+            {
+              fallback.map((r) => (
+                <tr data-type={r.kind} data-fallback>
+                  <th scope="row">{r.title}</th>
+                  <td><span class="tag tag-blue type-tag">{r.type}</span></td>
+                  <td class="muted">{r.format}</td>
+                  <td class="muted">{r.date}</td>
+                  <td class="muted" style="text-align:right;font-size:14px">Coming soon</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" id="res-empty" hidden></p>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  .latest {
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--body); background: #fff;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .latest-band {
+    grid-column: span 2; background: var(--navy); color: #fff; padding: 28px; min-height: 240px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+  }
+  .latest-eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #F5B8CF; }
+  .latest-period { font-family: var(--heading); font-size: 34px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .latest-body { grid-column: span 3; padding: 28px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+
+  .signup { padding: 28px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+  .form-note { font-size: 14px; color: var(--muted-2); }
+
+  .table-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .table-scroll { overflow-x: auto; }
+  .t {
+    border-collapse: separate; border-spacing: 0; overflow: clip; width: 100%; min-width: 820px;
+    border: 1px solid var(--line); border-radius: 10px; font-size: 15px;
+  }
+  .t th[scope='col'] {
+    text-align: left; font-size: 13px; font-weight: 600; color: var(--muted-2);
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--grey);
+  }
+  .t th[scope='row'] {
+    text-align: left; padding: 18px 20px; border-bottom: 1px solid var(--line);
+    font-weight: 600; font-size: 17px; color: var(--navy); background: #fff; overflow-wrap: anywhere;
+  }
+  .t th[scope='row'] a { color: var(--navy); }
+  .t td { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .t tbody tr:last-child td, .t tbody tr:last-child th { border-bottom: 0; }
+  .type-tag { font-size: 13px; font-weight: 600; padding: 3px 10px; }
+  .t .dl { font-weight: 600; }
+
+  @media (max-width: 1000px) {
+    .latest-band { min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .latest { grid-template-columns: minmax(0, 1fr); }
+    .latest-band, .latest-body { grid-column: auto; padding: 22px; }
+    .latest-period { font-size: 28px; }
+    .signup { padding: 22px; }
+    .table-top .seg button { flex: 1 1 40%; }
+  }
+</style>
+
+<script>
+  type ResourceType = 'newsletter' | 'project_report' | 'annual_report' | 'other';
+  type Resource = {
+    id: string;
+    type: ResourceType;
+    title: string;
+    description: string | null;
+    file_path: string | null;
+    file_type: string | null;
+    cover_path: string | null;
+    published_at: string | null;
+  };
+
+  const SUPABASE_URL = (import.meta.env.PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
+  const ANON_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
+  const TIMEOUT_MS = 8000;
+
+  const TYPE_LABEL: Record<ResourceType, string> = {
+    newsletter: 'Newsletter',
+    project_report: 'Project report',
+    annual_report: 'Annual report',
+    other: 'Other',
+  };
+  const EMPTY_LABEL: Record<string, string> = {
+    '': 'resources',
+    newsletter: 'newsletters',
+    project_report: 'project reports',
+    annual_report: 'annual reports',
+    other: 'other resources',
+  };
+
+  const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long' });
+  const fmtDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : '');
+
+  const rows = document.getElementById('res-rows')!;
+  const empty = document.getElementById('res-empty')!;
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#res-filter button');
+  let current = '';
+
+  function fileUrl(path: string) {
+    const clean = path.split('/').map(encodeURIComponent).join('/');
+    return `${SUPABASE_URL}/storage/v1/object/public/resources/${clean}`;
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  const format = (r: Resource) => (r.file_type ?? 'file').toUpperCase();
+
+  function fileLink(r: Resource, cls: string, text: string, srExtra: boolean) {
+    const a = el('a', cls, text);
+    a.href = fileUrl(r.file_path!);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    if (srExtra) a.append(el('span', 'sr-only', ` ${r.title} (${format(r)}, opens in a new tab)`));
+    return a;
+  }
+
+  function row(r: Resource) {
+    const tr = el('tr');
+    tr.dataset.type = r.type;
+    const th = el('th');
+    th.scope = 'row';
+    th.append(fileLink(r, '', r.title, false));
+    if (r.description?.trim()) th.title = r.description.trim();
+    const type = el('td');
+    type.append(el('span', 'tag tag-blue type-tag', TYPE_LABEL[r.type] ?? 'Other'));
+    const go = el('td');
+    go.style.textAlign = 'right';
+    go.append(fileLink(r, 'dl', 'Download', true));
+    tr.append(th, type, el('td', 'muted', format(r)), el('td', 'muted', fmtDate(r.published_at)), go);
+    return tr;
+  }
+
+  // The latest newsletter tile becomes a link to the newest newsletter, or goes away if there is none.
+  function showLatest(n: Resource | undefined) {
+    const box = document.getElementById('latest')!;
+    const signup = document.getElementById('signup')!;
+    if (!n) {
+      box.hidden = true;
+      signup.style.gridColumn = '1 / -1';
+      return;
+    }
+    const a = document.createElement('a');
+    a.className = box.className + ' card-link';
+    a.id = box.id;
+    a.href = fileUrl(n.file_path!);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.append(...box.childNodes);
+    box.replaceWith(a);
+
+    const period = document.getElementById('latest-period')!;
+    period.replaceChildren();
+    if (n.published_at) {
+      const d = new Date(n.published_at);
+      period.append(monthFmt.format(d), document.createElement('br'), String(d.getFullYear()));
+    } else {
+      period.textContent = 'New issue';
+    }
+    document.getElementById('latest-title')!.textContent = n.title;
+    const desc = document.getElementById('latest-desc')!;
+    desc.textContent = n.description?.trim() ?? '';
+    desc.hidden = !desc.textContent;
+    document.getElementById('latest-meta')!.textContent = [format(n), fmtDate(n.published_at)].filter(Boolean).join(' · ');
+    const go = document.getElementById('latest-go')!;
+    go.hidden = false;
+    go.append(el('span', 'sr-only', ` (${format(n)}, opens in a new tab)`));
+  }
+
+  function filter(type: string) {
+    current = type;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.type ?? '') === type)));
+    let shown = 0;
+    rows.querySelectorAll<HTMLElement>('tr').forEach((tr) => {
+      tr.hidden = Boolean(type) && tr.dataset.type !== type;
+      if (!tr.hidden) shown++;
+    });
+    const table = rows.closest<HTMLElement>('.table-scroll')!;
+    table.hidden = shown === 0;
+    empty.hidden = shown > 0;
+    empty.textContent = `No ${EMPTY_LABEL[type] ?? 'resources'} yet. They appear here as soon as the hub uploads them.`;
+  }
+
+  function render(list: Resource[]) {
+    const sorted = [...list].sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
+    rows.replaceChildren(...sorted.map(row));
+    document.getElementById('count-all')!.textContent = ` (${sorted.length})`;
+    // "Other" only appears when there is something in it.
+    const other = document.querySelector<HTMLButtonElement>('#res-filter button[data-type="other"]');
+    if (other) other.hidden = !sorted.some((r) => r.type === 'other');
+    showLatest(sorted.find((r) => r.type === 'newsletter'));
+    filter(current === 'other' && other?.hidden ? '' : current);
+  }
+
+  async function load() {
+    if (!SUPABASE_URL || !ANON_KEY) {
+      console.warn('[resources] Supabase settings are missing; showing the built-in list.');
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_resources`, {
+        method: 'POST',
+        headers: { apikey: ANON_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: '{}',
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: unknown = await res.json();
+      if (!Array.isArray(data)) throw new Error('Unexpected response');
+      const list = (data as Resource[]).filter((r) => r && r.file_path && r.title && r.type);
+      render(list);
+      document.body.dataset.resources = 'live';
+    } catch (err) {
+      console.warn('[resources] Could not load live resources; showing the built-in list.', err);
+      document.body.dataset.resources = 'fallback';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => filter(b.dataset.type ?? '')));
+
+  // Newsletter sign-up opens the visitor's email app with the request ready to send.
+  const nlForm = document.getElementById('newsletter-form') as HTMLFormElement;
+  nlForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!nlForm.reportValidity()) return;
+    const address = String(new FormData(nlForm).get('email')).trim();
+    const body = `Please add ${address} to the newsletter list.`;
+    location.href = `mailto:${nlForm.dataset.email}?subject=${encodeURIComponent('Join the newsletter')}&body=${encodeURIComponent(body)}`;
+    document.getElementById('nl-note')!.hidden = false;
+  });
+
+  load();
+</script>

@@ -1,0 +1,158 @@
+---
+// Home: design-v2/home.dc.html
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PhotoSlot from '../components/PhotoSlot.astro';
+import { APPLY_URL, contactUrl } from '../config';
+import { featuredProjects, pastEvents, MEMBER_TOTAL, COMMITTEES, PORTFOLIO_LABEL, LIVES_LABEL } from '../data/site';
+
+const stats = [
+  { value: String(MEMBER_TOTAL), label: 'Hub members', dark: true },
+  { value: PORTFOLIO_LABEL, label: 'Projects in portfolio' },
+  { value: String(COMMITTEES.length), label: 'Committees' },
+  { value: LIVES_LABEL, label: 'Lives touched' },
+];
+const latestEvents = pastEvents.slice(0, 2);
+---
+
+<Base title="Home" current="home">
+  <section class="band-grey">
+    <div class="wrap grid12 hero">
+      <div class="span-7 tile hero-text">
+        <span class="eyebrow">World Economic Forum · Global Shapers Community</span>
+        <h1 class="hero-h">Young leaders. <span style="color:var(--blue)">Bold action.</span> For a better Abuja.</h1>
+        <p class="hero-p">The Abuja Hub is a network of young people under 30 driving dialogue, action and change across our city.</p>
+        <div class="btn-row" style="margin-top:4px">
+          <a href={APPLY_URL} class="btn btn-magenta">Join as a member</a>
+          <a href={contactUrl('partner')} class="btn btn-navy">Partner with us</a>
+          <a href="/projects" class="btn btn-outline">See our projects</a>
+        </div>
+      </div>
+      <PhotoSlot label="Hub members at a community event" class="span-5 hero-photo" style="border-radius:16px;background:var(--slot);color:var(--muted);font-size:15px" />
+    </div>
+  </section>
+
+  <section class="band-grey">
+    <div class="wrap grid12" style="padding-bottom:56px">
+      <div class="span-7 stats">
+        {
+          stats.map((s) => (
+            <div class:list={['stat', s.dark ? 'tile-navy' : 'tile']}>
+              <span class="big-num" style={`color:${s.dark ? '#fff' : 'var(--navy)'}`}>{s.value}</span>
+              <span class="stat-label" style={`color:${s.dark ? 'var(--on-navy)' : 'var(--muted-2)'}`}>{s.label}</span>
+            </div>
+          ))
+        }
+      </div>
+      <figure class="span-5 tile-blue quote">
+        <blockquote>“The world needs a new kind of leadership. We are that leadership, starting in our own city.”</blockquote>
+        <figcaption><strong>Abuja Hub</strong> · Global Shapers Community</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap section stack" style="gap:32px">
+      <div class="section-top">
+        <div class="stack" style="gap:10px">
+          <span class="eyebrow">Spotlight</span>
+          <h2 style="font-size:40px" class="h2-lg">Featured projects</h2>
+        </div>
+        <a href="/projects" class="arrow">See all projects →</a>
+      </div>
+      <div class="featured">
+        {featuredProjects.map((p) => <ProjectCard project={p} featured />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap grid12" style="padding-bottom:72px">
+      <div class="span-7 tile-grey gather">
+        <span class="eyebrow">Come together</span>
+        <h2 style="font-size:36px" class="h2-lg">Join our next gathering</h2>
+        <p style="color:var(--muted);font-size:17px;max-width:52ch">Dialogues, drives and gatherings open to anyone who believes Abuja can be better.</p>
+        <div style="margin-top:8px">
+          {
+            latestEvents.map((e) => (
+              <a href="/events" class="event-row card-link">
+                <div class="date-chip" aria-hidden="true">
+                  <div class="m">{e.month}</div>
+                  <div class="d">{e.day}</div>
+                </div>
+                <div>
+                  <div class="card-title" style="font-weight:600;font-size:17px">{e.title}</div>
+                  <div style="font-size:14px;color:var(--muted-2)"><span class="sr-only">{e.longDate}, </span>{e.place}</div>
+                </div>
+              </a>
+            ))
+          }
+        </div>
+        <a href="/events" class="arrow">See all events →</a>
+      </div>
+      <div class="span-5 side-pair">
+        <div class="tile-magenta cta-box">
+          <h2 style="font-size:30px">Become a Shaper</h2>
+          <p style="color:var(--tint-pink)">Under 30 and living in Abuja? Apply when the next intake opens.</p>
+          <a href={APPLY_URL} class="btn btn-sm btn-white" style="align-self:flex-start;margin-top:4px">How to apply</a>
+        </div>
+        <div class="tile cta-box">
+          <h2 style="font-size:30px">Partner with us</h2>
+          <p style="color:var(--muted)">Fund, co-design or host a project with the hub.</p>
+          <a href={contactUrl('partner')} class="arrow" style="align-self:flex-start">Start a conversation →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-top: 56px; padding-bottom: 56px; align-items: stretch; }
+  .hero-text { padding: 48px; display: flex; flex-direction: column; gap: 22px; justify-content: center; }
+  .hero-h { font-size: 60px; line-height: 1.04; }
+  .hero-p { font-size: 19px; line-height: 1.6; color: var(--muted); max-width: 50ch; }
+  :global(.hero-photo) { min-height: 440px; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .stat { padding: 28px; display: flex; flex-direction: column; gap: 6px; }
+  .stat-label { font-size: 15px; }
+
+  .quote { margin: 0; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+  .quote blockquote { margin: 0; font-family: var(--heading); font-size: 26px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+  .quote figcaption { font-size: 15px; color: #DCE8F7; }
+  .quote strong { color: #fff; }
+
+  .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .featured { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+
+  .gather { padding: 40px; display: flex; flex-direction: column; gap: 12px; }
+  .event-row { display: flex; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+  .side-pair { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .cta-box { padding: 32px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+
+  @media (max-width: 1100px) {
+    .featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1000px) {
+    :global(.hero-photo) { min-height: 280px; }
+    .side-pair { grid-template-rows: none; }
+  }
+  @media (max-width: 860px) {
+    .hero-h { font-size: 46px; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 28px; padding-bottom: 28px; }
+    .hero-text { padding: 26px; }
+    .hero-h { font-size: 36px; }
+    .hero-p { font-size: 17px; }
+    .hero-text .btn { flex: 1 1 100%; }
+    :global(.hero-photo) { min-height: 220px; }
+    .stats { gap: 14px; }
+    .stat { padding: 20px; }
+    .quote { padding: 26px; }
+    .quote blockquote { font-size: 21px; }
+    .featured { grid-template-columns: minmax(0, 1fr); }
+    .h2-lg { font-size: 30px !important; }
+    .gather, .cta-box { padding: 24px; }
+  }
+</style>

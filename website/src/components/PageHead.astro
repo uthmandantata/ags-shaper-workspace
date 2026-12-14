@@ -1,0 +1,19 @@
+---
+// The grey heading band at the top of inner pages: breadcrumb, title and an optional intro.
+import Crumbs from './Crumbs.astro';
+
+interface Props {
+  title: string;
+  crumbs: { label: string; href?: string }[];
+}
+
+const { title, crumbs } = Astro.props;
+---
+
+<section class="page-head">
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1 class="h1">{title}</h1>
+    {Astro.slots.has('default') && <p class="lede"><slot /></p>}
+  </div>
+</section>

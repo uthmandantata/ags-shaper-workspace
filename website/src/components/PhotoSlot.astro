@@ -1,0 +1,14 @@
+---
+// A tidy placeholder where a real photo will go ("Picture slot" in the designs).
+interface Props {
+  label?: string;
+  class?: string;
+  style?: string;
+}
+
+const { label = 'Photo to be added', class: className = '', style = '' } = Astro.props;
+---
+
+<div class:list={['photo-slot', className]} style={style} role="img" aria-label={`${label} (photo to be added)`}>
+  <span aria-hidden="true">{label}</span>
+</div>

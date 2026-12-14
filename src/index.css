@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The public website (website/) is a separate app: keep its files out of the workspace's class scan. */
+@source not "../website";
 
 /* Design tokens from design/README.md */
 @theme {

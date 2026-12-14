@@ -1,0 +1,74 @@
+---
+// Projects: content from design/projects.html, in the v2 design system (cards as on the v2 Home page).
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { projects, FOCUS_AREAS, PROJECT_TOTAL } from '../../data/site';
+---
+
+<Base title="Projects" current="work" description="Projects led by members of the Abuja Global Shapers hub.">
+  <PageHead title="Projects" crumbs={[{ label: 'Projects' }]}>
+    {PROJECT_TOTAL} projects led by hub members. Filter by focus area, or open any project for its story and results.
+  </PageHead>
+
+  <section class="band-white">
+    <div class="wrap section-tight stack" style="gap:28px">
+      <div class="seg" role="group" aria-label="Filter by focus area" id="area-filter">
+        <button type="button" data-area="" aria-pressed="true">All</button>
+        {FOCUS_AREAS.map((a) => <button type="button" data-area={a} aria-pressed="false">{a}</button>)}
+      </div>
+
+      <div class="project-grid" id="project-grid">
+        {projects.map((p) => <ProjectCard project={p} />)}
+      </div>
+      <p class="muted" id="no-projects" hidden>No projects in this focus area are shown here yet.</p>
+      <p class="muted showing" id="showing">Showing {projects.length} of {PROJECT_TOTAL} projects.</p>
+
+      <div class="tile-grey more">
+        <div class="stack" style="gap:4px">
+          <h2 style="font-size:24px">Looking for reports?</h2>
+          <p style="color:var(--muted)">Project reports and newsletters are free to read and download.</p>
+        </div>
+        <a href="/resources" class="arrow">See resources →</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .project-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .showing { text-align: center; font-size: 15px; }
+  .more { padding: 28px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+  @media (max-width: 1000px) {
+    .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .project-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .more { padding: 22px; }
+  }
+</style>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#area-filter button');
+  const cards = document.querySelectorAll<HTMLElement>('#project-grid [data-area]');
+  const empty = document.getElementById('no-projects')!;
+  const showing = document.getElementById('showing')!;
+
+  function apply(area: string) {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.area === area)));
+    let shown = 0;
+    cards.forEach((card) => {
+      const show = !area || card.dataset.area === area;
+      card.hidden = !show;
+      if (show) shown++;
+    });
+    empty.hidden = shown > 0;
+    showing.hidden = Boolean(area);
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.area ?? '')));
+
+  // Allow links such as /projects?area=Health
+  const fromUrl = new URLSearchParams(location.search).get('area');
+  if (fromUrl && [...buttons].some((b) => b.dataset.area === fromUrl)) apply(fromUrl);
+</script>

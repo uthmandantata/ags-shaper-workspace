@@ -1,0 +1,188 @@
+---
+// Get involved: content from design/get-involved.html, in the v2 design system.
+// The contact form opens the visitor's email app with the message ready to send.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { APPLY_URL, HUB_EMAIL, mailto } from '../config';
+
+const options = [
+  {
+    title: 'Become a Shaper',
+    text: "Join a hub of young leaders working on Abuja's hardest problems. Recruitment dates are announced by the hub.",
+    cta: 'Ask about the next intake',
+    href: APPLY_URL,
+    tone: 'magenta',
+  },
+  {
+    title: 'Partner with us',
+    text: 'Fund, co-design or host a project with the hub. We work with government, civil society and business partners.',
+    cta: 'Start a partnership',
+    href: '?topic=partner#contact',
+    tone: 'white',
+  },
+  {
+    title: 'Collaborate with us',
+    text: "Have an idea, expertise or a community we should work with? Tell us and we'll find the right team.",
+    cta: 'Share your idea',
+    href: '?topic=collaborate#contact',
+    tone: 'white',
+  },
+  {
+    title: 'Support our initiatives',
+    text: 'Back a project such as Recycle for Education. Contact the hub to find out what support is needed now.',
+    cta: 'Ask how to help',
+    href: '?topic=support#contact',
+    tone: 'white',
+  },
+  {
+    title: 'Attend an event',
+    text: 'Dialogues, drives and gatherings are open to anyone who believes Abuja can be better.',
+    cta: 'See events',
+    href: '/events',
+    tone: 'blue',
+  },
+];
+---
+
+<Base title="Get involved" current="get-involved" description="Join, partner with, or support the Abuja Global Shapers hub.">
+  <PageHead title="Get involved" crumbs={[{ label: 'Get involved' }]}>
+    Choose what fits you. Each option goes straight to the people who can help.
+  </PageHead>
+
+  <section class="band-white">
+    <div class="wrap section-tight stack" style="gap:56px">
+      <div class="options">
+        {
+          options.map((o, i) => (
+            <a href={o.href} class:list={['option', o.tone, { first: i === 0 }]} data-topic-link>
+              <h2>{o.title}</h2>
+              <p>{o.text}</p>
+              {o.tone === 'white' ? (
+                <span class="arrow cta">{o.cta} →</span>
+              ) : (
+                <span class:list={['btn btn-sm cta', o.tone === 'magenta' ? 'btn-white' : 'btn-white-navy']}>{o.cta}</span>
+              )}
+            </a>
+          ))
+        }
+      </div>
+
+      <div class="grid12 contact" id="contact">
+        <div class="span-5 stack" style="gap:12px">
+          <span class="eyebrow">Contact</span>
+          <h2 style="font-size:36px" class="h2-lg">Send the hub a message</h2>
+          <p style="color:var(--muted);font-size:17px;overflow-wrap:anywhere">
+            We read every message. Prefer email? Write to <a href={mailto()}>{HUB_EMAIL}</a>.
+          </p>
+        </div>
+        <form id="contact-form" class="span-7 tile form" data-email={HUB_EMAIL}>
+          <input type="hidden" name="topic" id="topic" value="" />
+          <p class="topic-note" id="topic-note" hidden></p>
+          <div class="stack" style="gap:6px">
+            <label for="n" class="label">Your name</label>
+            <input id="n" name="name" type="text" class="input" autocomplete="name" required />
+          </div>
+          <div class="stack" style="gap:6px">
+            <label for="e" class="label">Email</label>
+            <input id="e" name="email" type="email" class="input" autocomplete="email" required />
+          </div>
+          <div class="stack" style="gap:6px">
+            <label for="m" class="label">Message</label>
+            <textarea id="m" name="message" rows="5" class="input" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-magenta" style="align-self:flex-start">Send message</button>
+          <p class="form-note" id="form-note" hidden aria-live="polite">
+            Your email app should open with the message ready to send. If it doesn't, write to {HUB_EMAIL}.
+          </p>
+        </form>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .option {
+    border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 10px; min-height: 240px;
+  }
+  .option:hover { text-decoration: none; }
+  .option h2 { font-size: 28px; }
+  .option p { font-size: 16px; line-height: 1.6; }
+  .option .cta { margin-top: auto; align-self: flex-start; }
+  .option.first { grid-row: span 2; justify-content: center; }
+  .option.first h2 { font-size: 36px; }
+  .magenta { background: var(--magenta); color: #fff; }
+  .magenta h2, .blue h2 { color: #fff; }
+  .magenta p { color: var(--tint-pink); }
+  .blue { background: var(--blue); color: #fff; }
+  .blue p { color: #DCE8F7; }
+  .magenta:hover, .blue:hover { color: #fff; }
+  .white { background: #fff; border: 1px solid var(--line); color: var(--body); }
+  .white:hover { border-color: var(--line-strong); color: var(--body); }
+  .white p { color: var(--muted); }
+  .option:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
+
+  .contact { gap: 48px; align-items: start; scroll-margin-top: 24px; }
+  .form { padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+  .topic-note { font-size: 14px; font-weight: 600; color: var(--blue-deep); background: var(--tint-blue); border-radius: 8px; padding: 8px 12px; align-self: flex-start; }
+  .form-note { font-size: 15px; color: var(--muted-2); }
+
+  @media (max-width: 1000px) {
+    .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .option.first { grid-row: auto; grid-column: 1 / -1; min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .options { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .option { padding: 24px; min-height: 0; }
+    .option h2, .option.first h2 { font-size: 26px; }
+    .form { padding: 22px; }
+    .h2-lg { font-size: 30px !important; }
+  }
+</style>
+
+<script>
+  const TOPICS: Record<string, string> = {
+    partner: 'Partnering with the hub',
+    collaborate: 'An idea to collaborate on',
+    support: 'Supporting our initiatives',
+    'each-one-read-one': 'Supporting Each One, Read One',
+  };
+
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const topic = document.getElementById('topic') as HTMLInputElement;
+  const topicNote = document.getElementById('topic-note')!;
+  const note = document.getElementById('form-note')!;
+  const message = document.getElementById('m') as HTMLTextAreaElement;
+
+  function setTopic(key: string | null) {
+    topic.value = key && TOPICS[key] ? TOPICS[key] : '';
+    topicNote.textContent = topic.value ? `About: ${topic.value}` : '';
+    topicNote.hidden = !topic.value;
+  }
+
+  setTopic(new URLSearchParams(location.search).get('topic'));
+
+  // Option tiles on this page set the topic without reloading.
+  document.querySelectorAll<HTMLAnchorElement>('a[data-topic-link][href^="?"]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const key = new URL(a.href).searchParams.get('topic');
+      setTopic(key);
+      history.replaceState(null, '', a.getAttribute('href'));
+      document.getElementById('contact')!.scrollIntoView({ behavior: 'smooth' });
+      message.focus({ preventScroll: true });
+    }),
+  );
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const name = String(data.get('name')).trim();
+    const email = String(data.get('email')).trim();
+    const body = `${String(data.get('message')).trim()}\n\n${name}\n${email}`;
+    const subject = topic.value ? `${topic.value}: message from ${name}` : `Message from ${name} via the website`;
+    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    note.hidden = false;
+  });
+</script>

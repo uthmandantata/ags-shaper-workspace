@@ -1,0 +1,219 @@
+---
+// People: design-v2/people.dc.html. All members, the group buttons, the committee dropdown and the name search.
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { people, MEMBER_TOTAL, COMMITTEES } from '../../data/site';
+import { GROUPS, groupOf, initials, listJoin } from '../../data/members';
+
+const groupsOf = (committees: Parameters<typeof groupOf>[0][]) => [...new Set(committees.map(groupOf))];
+---
+
+<Base title="People" current="community" description="The members of the Abuja Global Shapers hub and the committees they serve on.">
+  <PageHead title="Our Shapers" crumbs={[{ label: 'People' }]}>
+    {MEMBER_TOTAL} young professionals from across Abuja, organised into {COMMITTEES.length} committees that run the hub and lead its programmes.
+  </PageHead>
+
+  <section class="band-white">
+    <div class="wrap stack" style="padding-top:32px;padding-bottom:72px;gap:24px">
+      <div class="stack filters">
+        <div class="seg" role="group" aria-label="Filter by group" id="group-filter">
+          <button type="button" data-group="" aria-pressed="true">Everyone ({MEMBER_TOTAL})</button>
+          {GROUPS.map((g) => <button type="button" data-group={g.name} aria-pressed="false">{g.name}</button>)}
+        </div>
+
+        <div class="filter-bar">
+          <form role="search" id="people-search" class="field search-field">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5878" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+            <label for="name-q" class="sr-only">Search by name</label>
+            <input id="name-q" type="search" placeholder="Search by name" autocomplete="off" aria-controls="people-grid" />
+          </form>
+          <label class="field committee-field" id="committee-pill">
+            <span class="select-label">Committee</span>
+            <select id="committee" aria-controls="people-grid">
+              <option value="">All committees</option>
+              {
+                GROUPS.map((g) => (
+                  <optgroup label={g.name}>
+                    {g.committees.map((c) => <option value={c} data-group={g.name}>{c}</option>)}
+                  </optgroup>
+                ))
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="status">
+          <p id="people-status" aria-live="polite">Showing {MEMBER_TOTAL} Shapers</p>
+          <button type="button" class="clear" id="clear-filters" hidden>Clear filters</button>
+        </div>
+      </div>
+
+      <ul class="people-grid" id="people-grid">
+        {
+          people.map((p) => {
+            const Tag = p.href ? 'a' : 'div';
+            return (
+              <li id={p.slug} data-name={p.name.toLowerCase()} data-committees={p.committees.join('|')} data-groups={groupsOf(p.committees).join('|')}>
+                <Tag href={p.href} class:list={['person', { 'card-link': p.href }]}>
+                  {p.photo ? (
+                    <Image src={p.photo} alt={p.name} width={72} height={72} densities={[1, 2]} class="avatar" />
+                  ) : (
+                    <span class="avatar initials" aria-hidden="true">{initials(p.name)}</span>
+                  )}
+                  <div class="stack" style="gap:4px">
+                    <span class="card-title name">{p.name}</span>
+                    <span class="role">{p.role}</span>
+                    {p.also.length > 0 && <span class="also">Also serves on {listJoin(p.also)}</span>}
+                  </div>
+                </Tag>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <p class="empty" id="people-empty" hidden>No Shapers match. Try another name or committee.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .filters { gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .search-field { flex: 2 1 320px; min-width: 0; }
+  .committee-field { flex: 1 1 260px; min-width: 0; padding-right: 6px; cursor: pointer; position: relative; }
+  .committee-field.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+  .select-label { font-size: 14px; color: var(--muted-2); white-space: nowrap; }
+  .committee-field select {
+    font-size: 15px; min-height: 44px; cursor: pointer; text-overflow: ellipsis; width: 100%;
+    appearance: none; -webkit-appearance: none; padding-right: 30px;
+  }
+  .committee-field::after {
+    content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; pointer-events: none;
+    border-right: 2px solid var(--navy); border-bottom: 2px solid var(--navy);
+    transform: translateY(-70%) rotate(45deg);
+  }
+
+  .status { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 15px; color: var(--muted-2); }
+  .clear { border: 0; background: transparent; color: var(--blue); font-weight: 600; cursor: pointer; padding: 8px 0; }
+  .clear:hover { color: var(--navy); text-decoration: underline; }
+
+  .people-grid {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px;
+  }
+  .people-grid li { scroll-margin-top: 24px; min-width: 0; display: flex; }
+  .people-grid li:target .person { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .person {
+    flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 22px;
+    display: flex; flex-direction: column; gap: 12px; color: var(--body); background: #fff;
+  }
+  a.person:hover { border-color: var(--line-strong); }
+  .people-grid :global(.avatar) { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; }
+  .initials {
+    background: var(--tint-blue); color: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--heading); font-size: 24px; font-weight: 600;
+  }
+  .name { font-family: var(--heading); font-size: 20px; font-weight: 600; color: var(--navy); line-height: 1.25; letter-spacing: -0.01em; }
+  .role { font-size: 14px; font-weight: 600; color: var(--blue); }
+  .also { font-size: 13px; color: var(--muted-2); line-height: 1.5; }
+  .empty { font-size: 16px; color: var(--muted-2); }
+
+  @media (max-width: 1100px) {
+    .people-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 800px) {
+    .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  }
+  @media (max-width: 640px) {
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .search-field, .committee-field { flex: none; width: 100%; min-width: 0; }
+  }
+  @media (max-width: 460px) {
+    .people-grid { grid-template-columns: minmax(0, 1fr); }
+    .person { flex-direction: row; align-items: center; padding: 16px; gap: 14px; }
+    .people-grid :global(.avatar) { width: 56px; height: 56px; }
+    .initials { font-size: 19px; }
+    .name { font-size: 18px; }
+  }
+</style>
+
+<script>
+  const input = document.getElementById('name-q') as HTMLInputElement;
+  const form = document.getElementById('people-search') as HTMLFormElement;
+  const select = document.getElementById('committee') as HTMLSelectElement;
+  const pill = document.getElementById('committee-pill')!;
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#group-filter button');
+  const cards = document.querySelectorAll<HTMLElement>('#people-grid > li');
+  const status = document.getElementById('people-status')!;
+  const empty = document.getElementById('people-empty')!;
+  const clear = document.getElementById('clear-filters') as HTMLButtonElement;
+
+  let group = '';
+  let committee = '';
+
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const has = (list: string | undefined, value: string) => (list ?? '').split('|').includes(value);
+
+  function apply() {
+    const query = input.value.trim();
+    const words = norm(query).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    cards.forEach((card) => {
+      const nameOk = words.every((w) => norm(card.dataset.name ?? '').includes(w));
+      const scopeOk = committee ? has(card.dataset.committees, committee) : group ? has(card.dataset.groups, group) : true;
+      card.hidden = !(nameOk && scopeOk);
+      if (!card.hidden) shown++;
+    });
+
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.group ?? '') === group)));
+    pill.classList.toggle('on', Boolean(committee));
+
+    const scope = committee || group;
+    const matching = query ? ` matching "${query}"` : '';
+    const where = scope ? ` in ${scope}` : '';
+    status.textContent = `Showing ${shown} ${shown === 1 ? 'Shaper' : 'Shapers'}${matching}${where}`;
+    empty.hidden = shown > 0;
+    clear.hidden = !(query || scope);
+  }
+
+  input.addEventListener('input', apply);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    apply();
+  });
+
+  // A group button shows that group and resets the dropdown.
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      group = b.dataset.group ?? '';
+      committee = '';
+      select.value = '';
+      apply();
+    }),
+  );
+
+  // A committee shows only that committee and highlights its group. "All committees" goes back to everyone.
+  select.addEventListener('change', () => {
+    committee = select.value;
+    group = committee ? (select.selectedOptions[0]?.dataset.group ?? '') : '';
+    apply();
+  });
+
+  clear.addEventListener('click', () => {
+    input.value = '';
+    select.value = '';
+    group = '';
+    committee = '';
+    apply();
+    input.focus();
+  });
+
+  // The browser may restore the search box or dropdown on Back: pick that up.
+  if (select.value) {
+    committee = select.value;
+    group = select.selectedOptions[0]?.dataset.group ?? '';
+  }
+  if (input.value || committee) apply();
+</script>

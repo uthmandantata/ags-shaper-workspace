@@ -1,0 +1,141 @@
+---
+// Project page: content from design/project-page.html, in the v2 design system.
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import PhotoSlot from '../../components/PhotoSlot.astro';
+import { contactUrl } from '../../config';
+import { projectBySlug, projectHref, projectStatus } from '../../data/site';
+
+const project = projectBySlug('each-one-read-one');
+const more = ['project-safe-spaces', 'shaping-politics', 'recycle-for-education'].map(projectBySlug);
+const facts = [
+  ['Focus area', 'Education'],
+  ['Status', 'Active'],
+  ['Ran', '12 Mar 2025 to 19 Jun 2026'],
+  ['Volunteers', '40'],
+];
+---
+
+<Base title={project.title} current="work" description="Each One, Read One: structured reading sessions at Apo-Dutse Primary LEA School, Abuja.">
+  <section class="band-grey" style="border-bottom:1px solid var(--line)">
+    <div class="wrap stack head">
+      <Crumbs items={[{ label: 'Projects', href: '/projects' }, { label: project.title }]} />
+      <div class="tags">
+        <span class="tag tag-blue">{project.area}</span>
+        <span class="tag tag-green">{projectStatus(project)}</span>
+      </div>
+      <h1 class="h1">{project.title}</h1>
+      <Image
+        src={project.image!}
+        alt="Volunteers and pupils at Apo-Dutse Primary LEA School"
+        widths={[640, 1000, 1400, 2000]}
+        sizes="(max-width: 1200px) 100vw, 1136px"
+        loading="eager"
+        class="hero-photo"
+      />
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap grid12 story-grid">
+      <div class="span-8 story">
+        <h2>The problem</h2>
+        <p>
+          Many pupils at Apo-Dutse Primary LEA School, Abuja, face limited access to books, too few teachers, little parental
+          involvement and no structured reading programme. Some leave primary school unable to read.
+        </p>
+        <h2>What happened</h2>
+        <p>
+          Sessions began on 12 March 2025, paused in April 2025 when FCTA-run schools went on strike over unpaid salaries,
+          and resumed later that year. Volunteers ran structured reading sessions with a reading curriculum and book drives.
+        </p>
+        <h2>Results</h2>
+        <p>
+          At baseline, 17 of 41 pupils could not read at all. After two cohorts, the Beginner group averaged 57.5% and
+          qualified for intermediate-level work. 40 volunteers were onboarded.
+        </p>
+        <p class="source">Source: Each One, Read One project report.</p>
+      </div>
+      <aside class="span-4 stack" style="gap:24px;min-width:0">
+        <div class="tile-grey side-box">
+          <h3 style="font-size:22px">At a glance</h3>
+          <dl class="facts">
+            {
+              facts.map(([k, v]) => (
+                <div class="fact">
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+        <div class="tile-magenta side-box">
+          <h3 style="font-size:24px">Support this project</h3>
+          <p style="color:var(--tint-pink)">Volunteer, donate books or partner with the team.</p>
+          <a href={contactUrl('each-one-read-one')} class="btn btn-sm btn-white" style="align-self:flex-start;margin-top:4px">Get in touch</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap stack" style="padding-bottom:56px;gap:20px">
+      <h2 style="font-size:32px">Gallery</h2>
+      <div class="grid-fit" style="--min:240px;--gap:20px">
+        <PhotoSlot label="Photo slot 1" class="gallery-slot" />
+        <PhotoSlot label="Photo slot 2" class="gallery-slot" />
+        <PhotoSlot label="Photo slot 3" class="gallery-slot" />
+      </div>
+    </div>
+  </section>
+
+  <section class="band-white">
+    <div class="wrap stack" style="padding-bottom:72px;gap:20px">
+      <div class="section-top">
+        <h2 style="font-size:32px">More projects</h2>
+        <a href="/projects" class="arrow">See all projects →</a>
+      </div>
+      <div class="grid-fit" style="--min:260px;--gap:20px">
+        {
+          more.map((p) => (
+            <a href={projectHref(p)} class="tile card-link more-card">
+              <span class="tag tag-blue" style="align-self:flex-start">{p.area}, {p.status}</span>
+              <h3 style="font-size:20px">{p.title}</h3>
+              <p style="font-size:15px;color:var(--muted-2)">{p.summary}</p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { padding-top: 40px; padding-bottom: 40px; gap: 14px; }
+  .head :global(.hero-photo) {
+    width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: 16px; display: block; margin-top: 12px;
+  }
+  .story-grid { padding-top: 56px; padding-bottom: 56px; gap: 48px; align-items: start; }
+  .story { display: flex; flex-direction: column; gap: 16px; font-size: 18px; line-height: 1.7; min-width: 0; }
+  .story h2 { font-size: 28px; margin-top: 12px; }
+  .story h2:first-child { margin-top: 0; }
+  .story .source { font-size: 14px; color: var(--muted-2); }
+  .side-box { padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .facts { margin: 0; display: flex; flex-direction: column; }
+  .fact { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .fact dt { color: var(--muted-2); }
+  .fact dd { margin: 0; font-weight: 600; color: var(--navy); text-align: right; }
+  :global(.gallery-slot) { aspect-ratio: 4 / 3; border-radius: 16px; }
+  .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .more-card { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 640px) {
+    .head { padding-top: 28px; padding-bottom: 28px; }
+    .head :global(.hero-photo) { aspect-ratio: 16 / 10; }
+    .story-grid { padding-top: 36px; padding-bottom: 40px; gap: 32px; }
+    .story { font-size: 17px; }
+    .story h2 { font-size: 24px; }
+    .side-box { padding: 22px; }
+  }
+</style>

@@ -1,0 +1,20 @@
+---
+// "Home / Section / Page" trail. Every item but the last is a link.
+interface Props {
+  items: { label: string; href?: string }[];
+}
+
+const { items } = Astro.props;
+const trail = [{ label: 'Home', href: '/' }, ...items];
+---
+
+<nav aria-label="Breadcrumb" class="crumb">
+  {
+    trail.map((item, i) => (
+      <>
+        {i > 0 && ' / '}
+        {item.href && i < trail.length - 1 ? <a href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}
+      </>
+    ))
+  }
+</nav>

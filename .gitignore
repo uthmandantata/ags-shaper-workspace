@@ -43,3 +43,12 @@ New Text Document*.txt
 # Raw copy of the design download (design/ holds the same screens)
 ags-design/
 ags-design.zip
+
+# Public website (website/): its own installs, builds and local settings
+website/node_modules
+website/dist
+website/.astro
+website/.env
+# Raw copies of the website design downloads (website/design*/ hold the same pages)
+website/*.zip
+website/design/*.zip
