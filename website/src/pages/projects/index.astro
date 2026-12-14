@@ -3,12 +3,12 @@
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { projects, FOCUS_AREAS, PROJECT_TOTAL } from '../../data/site';
+import { projects, FOCUS_AREAS, PORTFOLIO_LABEL } from '../../data/site';
 ---
 
 <Base title="Projects" current="work" description="Projects led by members of the Abuja Global Shapers hub.">
   <PageHead title="Projects" crumbs={[{ label: 'Projects' }]}>
-    {PROJECT_TOTAL} projects led by hub members. Filter by focus area, or open any project for its story and results.
+    {PORTFOLIO_LABEL} projects since the hub began. Here are some of them. Filter by focus area, or open any project for its story and results.
   </PageHead>
 
   <section class="band-white">
@@ -22,7 +22,7 @@ import { projects, FOCUS_AREAS, PROJECT_TOTAL } from '../../data/site';
         {projects.map((p) => <ProjectCard project={p} />)}
       </div>
       <p class="muted" id="no-projects" hidden>No projects in this focus area are shown here yet.</p>
-      <p class="muted showing" id="showing">Showing {projects.length} of {PROJECT_TOTAL} projects.</p>
+      <p class="muted showing" id="showing">Showing {projects.length} of {PORTFOLIO_LABEL} projects.</p>
 
       <div class="tile-grey more">
         <div class="stack" style="gap:4px">

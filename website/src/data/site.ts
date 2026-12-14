@@ -32,7 +32,6 @@ export interface Project {
 }
 
 /** Hub facts from design-v2/README.md. */
-export const PROJECT_TOTAL = 27; // the Projects page count from the old design
 export const PORTFOLIO_LABEL = '50+';
 export const LIVES_LABEL = '10k+';
 
