@@ -211,7 +211,7 @@ The hub's public site: Astro 7 (static output), plain CSS, no framework. Deploye
 - **Layout**: `src/layouts/Base.astro` (fonts, header, footer); `src/components/Header.astro` (top bar with
   "Member sign in", logo, nav: Home, About, Our Work = Projects and Resources, Community = People and Events, then the
   outlined "Member sign in" button with a person icon and the magenta Get involved button; pages pass `current`. Below
-  1080px the nav folds into the Menu button, with "Member sign in" at the top), `Footer.astro` (Explore, Connect, Stay in the loop),
+  1080px the nav folds into the Menu button, which sits on the logo's row, with "Member sign in" at the top of the menu), `Footer.astro` (Explore, Connect, Stay in the loop),
   `PageHead.astro` (grey band with breadcrumb, title and intro), `ProjectCard.astro`, `PhotoSlot.astro` (grey box
   where a real photo will go), `Crumbs.astro`. `src/config.ts` has the hub email, social links, `APPLY_URL`,
   `SIGN_IN_URL`, `contactUrl(topic)` and `mailto()`.

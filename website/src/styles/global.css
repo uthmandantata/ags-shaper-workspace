@@ -273,6 +273,8 @@ textarea.input { resize: vertical; }
    (keep in step with the matchMedia in Header.astro) */
 @media (max-width: 1080px) {
   .js .menu-toggle { display: inline-flex; }
+  /* Logo and Menu always share the first row; the open menu takes the row below */
+  .js .brand { flex: 1 1 0; min-width: 0; }
   .js .nav {
     display: none; width: 100%;
     flex-direction: column; align-items: stretch; gap: 4px;
@@ -295,8 +297,12 @@ textarea.input { resize: vertical; }
   :root { --gutter: 20px; }
   .topbar .hub-line { display: none; }
   .topbar .wrap { justify-content: flex-end; }
-  .brand img { height: 44px; }
-  .brand-name { font-size: 17px; }
+  .site-header .wrap { gap: 12px; }
+  .brand { gap: 10px; }
+  .brand img { height: 40px; }
+  .brand-name { font-size: 16px; }
+  .brand-sub { font-size: 12px; }
+  .menu-toggle { padding: 0 14px; gap: 8px; }
   .page-head .wrap { padding-top: 36px; padding-bottom: 28px; }
   .h1 { font-size: 36px; line-height: 1.1; }
   .lede { font-size: 17px; }
@@ -307,6 +313,15 @@ textarea.input { resize: vertical; }
   .seg { width: 100%; }
   .seg button { flex: 1 1 auto; padding: 0 14px; }
   .big-num { font-size: 40px; }
+}
+
+/* Small phones: smaller still, so the hub name stays on one line beside Menu */
+@media (max-width: 380px) {
+  .brand { gap: 8px; }
+  .brand img { height: 36px; }
+  .brand-name { font-size: 15px; }
+  .brand-sub { font-size: 11px; }
+  .menu-toggle { padding: 0 12px; gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
